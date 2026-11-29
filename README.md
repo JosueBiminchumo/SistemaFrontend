@@ -26,3 +26,10 @@ almacén de datos de negocio ni como fuente de cuentas de demostración.
 El servicio Java/Spring Boot está en [`backend/`](./backend/README.md). Allí se
 documentan los requisitos locales, las variables de entorno y las rutas iniciales
 de autenticación.
+
+## Estado de médicos
+
+El administrador puede habilitar o inhabilitar médicos desde `/admin/medicos`.
+El cambio se guarda en la API y se bloquea si el médico tiene citas pendientes
+o confirmadas que aún no han finalizado. Consulta el
+[contrato y la preparación para integrar](./docs/doctor-status.md).

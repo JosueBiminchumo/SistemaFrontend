@@ -44,6 +44,8 @@ mvn test
 - `GET /api/v1/specialties`: devuelve el catálogo activo; `POST`, `PUT /{id}` y `DELETE /{id}` son exclusivos de ADMIN. El borrado es lógico.
 - `GET /api/v1/doctors`, `GET /api/v1/doctors/{id}` y `GET /api/v1/doctors/{id}/schedule?date=YYYY-MM-DD`: catálogo, detalle y horarios disponibles.
 - `GET /api/v1/doctors/me/schedule` y `PUT /api/v1/doctors/me/schedule`: consulta y reemplaza los horarios recurrentes del médico autenticado.
+- `GET /api/v1/admin/doctors`: listado completo de médicos, exclusivo de ADMIN.
+- `PATCH /api/v1/admin/doctors/{id}/status` con `{"active":true}` o `{"active":false}`: cambia la disponibilidad, exclusivo de ADMIN. Responde `409` si se intenta inhabilitar a un médico con citas pendientes o confirmadas que aún no hayan finalizado.
 - `POST /api/v1/appointments`, `GET /api/v1/appointments`, `GET /{id}`, `PUT /{id}` y `PATCH /{id}/cancel`: reserva y gestión de citas con alcance según rol.
 - `PATCH /api/v1/appointments/{id}/status`: transición de estado exclusiva del médico asignado o ADMIN (`PENDING` → `CONFIRMED` → `COMPLETED`, o cancelación).
 - `GET /api/v1/statistics/dashboard?from=YYYY-MM-DD&to=YYYY-MM-DD` y `GET /api/v1/statistics/appointments?groupBy=day|status|specialty&from=...&to=...`: indicadores exclusivos de ADMIN.

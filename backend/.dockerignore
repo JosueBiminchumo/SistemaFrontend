@@ -1,3 +1,6 @@
 target
 .git
 *.log
+.env
+.env.*
+.local-data

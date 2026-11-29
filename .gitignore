@@ -12,7 +12,10 @@ node_modules
 dist
 dist-ssr
 *.local
-.env.oci
+.env
+.env.*
+!.env*.example
+.local-data/
 
 # Editor directories and files
 .vscode/*

@@ -34,6 +34,9 @@ export default function DoctorsManagementPage() {
   const [doctorToDisable, setDoctorToDisable] = useState(null);
   const confirmationRef = useRef(null);
   const cancelButtonRef = useRef(null);
+  const statusFilterRef = useRef(null);
+  const lastActionRef = useRef(null);
+  const restoreActionFocusRef = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -59,7 +62,12 @@ export default function DoctorsManagementPage() {
       cancelButtonRef.current?.focus();
     }
     if (!doctorToDisable && dialog.open) dialog.close();
-  }, [doctorToDisable]);
+    if (!doctorToDisable && pendingDoctorId === null && restoreActionFocusRef.current) {
+      restoreActionFocusRef.current = false;
+      const trigger = lastActionRef.current;
+      (trigger?.isConnected ? trigger : statusFilterRef.current)?.focus();
+    }
+  }, [doctorToDisable, pendingDoctorId]);
 
   const specialties = useMemo(() => [...new Set(doctors.map((doctor) => doctor.specialty).filter(Boolean))]
     .sort((left, right) => left.localeCompare(right, 'es')), [doctors]);
@@ -111,9 +119,10 @@ export default function DoctorsManagementPage() {
 
     try {
       const updatedDoctor = await updateDoctorStatus(doctor.id, active);
+      restoreActionFocusRef.current = true;
       setDoctors((current) => current.map((item) => item.id === updatedDoctor.id ? updatedDoctor : item));
       setDoctorToDisable(null);
-      setNotice(`${doctorName(updatedDoctor)} ahora está ${updatedDoctor.active ? 'habilitado' : 'inhabilitado'}.`);
+      setNotice(`${doctorName(updatedDoctor)}: estado ${updatedDoctor.active ? 'habilitado' : 'inhabilitado'}.`);
     } catch (error) {
       setActionError(statusError(error));
     } finally {
@@ -121,7 +130,8 @@ export default function DoctorsManagementPage() {
     }
   };
 
-  const requestStatusChange = (doctor) => {
+  const requestStatusChange = (doctor, trigger) => {
+    lastActionRef.current = trigger;
     setActionError('');
     setNotice('');
     if (doctor.active) setDoctorToDisable(doctor);
@@ -166,7 +176,7 @@ export default function DoctorsManagementPage() {
         </div>
         <div className="doctor-filter-field">
           <label htmlFor="doctor-status">Estado</label>
-          <select id="doctor-status" onChange={(event) => setStatusFilter(event.target.value)} value={statusFilter}>
+          <select id="doctor-status" onChange={(event) => setStatusFilter(event.target.value)} ref={statusFilterRef} value={statusFilter}>
             <option value="ALL">Todos los estados</option>
             <option value="ACTIVE">Habilitados</option>
             <option value="INACTIVE">Inhabilitados</option>
@@ -180,7 +190,7 @@ export default function DoctorsManagementPage() {
         ) : loadError ? (
           <div className="doctors-management-empty"><AlertCircle size={27} aria-hidden="true" /><h2>No se pudo cargar la lista</h2><p role="alert">{loadError}</p><button className="doctors-secondary-button" onClick={refreshDoctors} type="button">Volver a intentar</button></div>
         ) : visibleDoctors.length === 0 ? (
-          <div className="doctors-management-empty"><Stethoscope size={30} aria-hidden="true" /><h2>{doctors.length === 0 ? 'No hay médicos registrados' : 'No se encontraron médicos'}</h2><p>{doctors.length === 0 ? 'Los médicos registrados aparecerán aquí, incluidos los inhabilitados.' : 'Prueba con otro nombre, especialidad o estado.'}</p>{hasFilters && <button className="doctors-secondary-button" onClick={clearFilters} type="button">Limpiar filtros</button>}</div>
+          <div className="doctors-management-empty" role="status"><Stethoscope size={30} aria-hidden="true" /><h2>{doctors.length === 0 ? 'No hay médicos registrados' : 'No se encontraron médicos'}</h2><p>{doctors.length === 0 ? 'Los médicos registrados aparecerán aquí, incluidos los inhabilitados.' : 'Prueba con otro nombre, especialidad o estado.'}</p>{hasFilters && <button className="doctors-secondary-button" onClick={clearFilters} type="button">Limpiar filtros</button>}</div>
         ) : (
           <>
             <div aria-label="Lista de médicos" className="doctors-management-table-scroll" role="region" tabIndex={0}>
@@ -194,7 +204,7 @@ export default function DoctorsManagementPage() {
                       <td className="doctor-table-license">{doctor.licenseNumber || 'Sin registrar'}</td>
                       <td><span className={`doctor-status-badge ${doctor.active ? 'doctor-status-badge--active' : ''}`}><span />{doctor.active ? 'Habilitado' : 'Inhabilitado'}</span></td>
                       <td>
-                        <button aria-checked={doctor.active} aria-label={`Habilitación de ${doctorName(doctor)}`} className={`doctor-status-action ${doctor.active ? 'doctor-status-action--active' : ''}`} disabled={isSaving} onClick={() => requestStatusChange(doctor)} role="switch" type="button">
+                        <button aria-checked={doctor.active} aria-label={`Habilitación de ${doctorName(doctor)}`} className={`doctor-status-action ${doctor.active ? 'doctor-status-action--active' : ''}`} disabled={isSaving} onClick={(event) => requestStatusChange(doctor, event.currentTarget)} role="switch" type="button">
                           <span aria-hidden="true" className="doctor-switch-track"><span /></span>
                           {pendingDoctorId === doctor.id ? <><LoaderCircle className="doctor-spinner" size={14} aria-hidden="true" /> Guardando...</> : doctor.active ? 'Inhabilitar' : 'Habilitar'}
                         </button>

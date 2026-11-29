@@ -159,7 +159,7 @@ export default function AdminDashboard() {
         {
           title: 'Citas hoy',
           value: appointmentsToday,
-          description: 'Registradas en MySQL',
+          description: 'Citas registradas',
           icon: CalendarDays,
           color: 'green',
         },

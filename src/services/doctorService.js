@@ -5,6 +5,16 @@ export const listDoctors = async (params = {}) => {
   return data;
 };
 
+export const listDoctorsForAdmin = async () => {
+  const { data } = await api.get('/admin/doctors');
+  return data;
+};
+
+export const updateDoctorStatus = async (id, active) => {
+  const { data } = await api.patch(`/admin/doctors/${id}/status`, { active });
+  return data;
+};
+
 export const getDoctor = async (id) => {
   const { data } = await api.get(`/doctors/${id}`);
   return data;

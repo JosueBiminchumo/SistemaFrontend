@@ -44,6 +44,10 @@ public class Doctor {
     protected Doctor() {
     }
 
+    public void changeStatus(boolean active) {
+        this.active = active;
+    }
+
     public Long getId() {
         return id;
     }

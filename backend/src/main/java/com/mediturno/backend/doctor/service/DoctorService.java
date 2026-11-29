@@ -53,6 +53,31 @@ public class DoctorService {
     }
 
     @Transactional(readOnly = true)
+    public List<DoctorResponse> listForAdmin() {
+        return doctorRepository.findAllByOrderByUserLastNameAscUserFirstNameAsc().stream()
+                .map(DoctorResponse::from)
+                .toList();
+    }
+
+    @Transactional
+    public DoctorResponse updateStatus(Long id, boolean active) {
+        // Reservations lock this same doctor row before creating an appointment.
+        Doctor doctor = doctorRepository.findByIdForStatusUpdate(id)
+                .orElseThrow(() -> new ResourceNotFoundException("No existe el médico solicitado."));
+        if (!active && doctor.isActive()
+                && appointmentRepository.existsByDoctorIdAndStatusInAndEndAtAfter(
+                        id,
+                        Set.of(AppointmentStatus.PENDING, AppointmentStatus.CONFIRMED),
+                        LocalDateTime.now(clock))) {
+            throw new ResourceConflictException(
+                    "No se puede inhabilitar al médico porque tiene citas pendientes o confirmadas "
+                            + "que aún no han finalizado. Reprograma o cancela esas citas primero.");
+        }
+        doctor.changeStatus(active);
+        return DoctorResponse.from(doctorRepository.saveAndFlush(doctor));
+    }
+
+    @Transactional(readOnly = true)
     public DoctorResponse get(Long id) {
         return DoctorResponse.from(findActiveDoctor(id));
     }

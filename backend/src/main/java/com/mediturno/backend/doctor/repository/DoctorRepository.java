@@ -13,6 +13,8 @@ import com.mediturno.backend.doctor.domain.Doctor;
 
 public interface DoctorRepository extends JpaRepository<Doctor, Long> {
 
+    List<Doctor> findAllByOrderByUserLastNameAscUserFirstNameAsc();
+
     List<Doctor> findAllByActiveTrueOrderByUserLastNameAscUserFirstNameAsc();
 
     List<Doctor> findAllByActiveTrueAndSpecialtyIdOrderByUserLastNameAscUserFirstNameAsc(Long specialtyId);
@@ -26,4 +28,8 @@ public interface DoctorRepository extends JpaRepository<Doctor, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select d from Doctor d where d.id = :id and d.active = true")
     Optional<Doctor> findActiveByIdForUpdate(@Param("id") Long id);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select d from Doctor d where d.id = :id")
+    Optional<Doctor> findByIdForStatusUpdate(@Param("id") Long id);
 }

@@ -19,6 +19,9 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
 
     List<Appointment> findAllByOrderByStartAtDesc();
 
+    boolean existsByDoctorIdAndStatusInAndEndAtAfter(
+            Long doctorId, Collection<AppointmentStatus> statuses, LocalDateTime now);
+
     long countByStartAtGreaterThanEqualAndStartAtLessThan(LocalDateTime from, LocalDateTime to);
 
     List<Appointment> findAllByDoctorIdAndStatusInAndStartAtLessThanAndEndAtGreaterThan(

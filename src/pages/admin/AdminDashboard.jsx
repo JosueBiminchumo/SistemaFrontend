@@ -110,8 +110,8 @@ export default function AdminDashboard() {
     ])
       .then(([dashboard, byDay, byStatus, appointmentItems]) => {
         setReport(dashboard);
-        setDailySeries(byDay.points || []);
-        setStatusSeries(byStatus.points || dashboard.appointmentsByStatus || []);
+        setDailySeries(byDay.values || []);
+        setStatusSeries(byStatus.values || []);
         setAppointments(appointmentItems);
       })
       .catch((requestError) => setError(requestError.message))
@@ -144,14 +144,14 @@ export default function AdminDashboard() {
     ? [
         {
           title: 'Total médicos',
-          value: report.totalDoctors,
-          description: 'Activos',
+          value: report.doctors,
+          description: 'Habilitados',
           icon: Stethoscope,
           color: 'blue',
         },
         {
           title: 'Total pacientes',
-          value: report.totalPatients,
+          value: report.patients,
           description: 'Registrados',
           icon: UsersRound,
           color: 'cyan',

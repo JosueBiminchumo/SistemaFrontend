@@ -13,6 +13,7 @@ import {
   UsersRound,
 } from 'lucide-react';
 
+import { logout } from '../../services/authService';
 import './AdminLayout.css';
 
 const menuOptions = [
@@ -62,7 +63,8 @@ export default function AdminLayout() {
   const navigate = useNavigate();
 
   const handleLogout = () => {
-    navigate('/login');
+    logout();
+    navigate('/login', { replace: true });
   };
 
   return (
@@ -96,13 +98,15 @@ export default function AdminLayout() {
               <NavLink
                 key={option.path}
                 to={option.path}
+                aria-label={option.label}
+                title={option.label}
                 className={({ isActive }) =>
                   `admin-menu__link ${
                     isActive ? 'admin-menu__link--active' : ''
                   }`
                 }
               >
-                <MenuIcon size={18} />
+                <MenuIcon size={18} aria-hidden="true" />
                 <span>{option.label}</span>
               </NavLink>
             );
@@ -113,8 +117,10 @@ export default function AdminLayout() {
           type="button"
           className="admin-logout"
           onClick={handleLogout}
+          aria-label="Cerrar sesión"
+          title="Cerrar sesión"
         >
-          <LogOut size={18} />
+          <LogOut size={18} aria-hidden="true" />
           <span>Cerrar sesión</span>
         </button>
       </aside>

@@ -143,14 +143,14 @@ export default function AdminDashboard() {
   const statistics = report
     ? [
         {
-          title: 'Total médicos',
+          title: 'Total de médicos',
           value: report.doctors,
           description: 'Habilitados',
           icon: Stethoscope,
           color: 'blue',
         },
         {
-          title: 'Total pacientes',
+          title: 'Total de pacientes',
           value: report.patients,
           description: 'Registrados',
           icon: UsersRound,
@@ -177,7 +177,7 @@ export default function AdminDashboard() {
     <main className="admin-dashboard">
       <header className="admin-dashboard__header">
         <div>
-          <h1>Panel Administrativo</h1>
+          <h1>Panel administrativo</h1>
           <p>Resumen general del sistema MediTurn</p>
         </div>
       </header>

@@ -6,16 +6,16 @@ export default function NotFoundPage() {
     <main className="state-page">
       <section className="state-panel">
         <span className="state-code">404</span>
-        <h1>Pagina no encontrada</h1>
+        <h1>Página no encontrada</h1>
         <p>
-          La ruta que intentaste abrir no existe o todavia no esta disponible.
+          La ruta que intentaste abrir no existe o todavía no está disponible.
         </p>
         <div className="state-actions">
           <Link className="button button--primary" to="/">
             Ir al inicio
           </Link>
           <Link className="button button--secondary" to="/medicos">
-            Ver medicos
+            Ver médicos
           </Link>
         </div>
       </section>

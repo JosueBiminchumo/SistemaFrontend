@@ -19,7 +19,7 @@ const DoctorFilters = ({ filters, setFilters, specialties }) => {
   return (
     <div className="p-4 mb-4 border rounded shadow-sm bg-light">
       <div className="d-flex justify-content-between align-items-center mb-3">
-        <h5 className="mb-0">Filtrar Médicos</h5>
+        <h5 className="mb-0">Filtrar médicos</h5>
         <button
           type="button"
           className="btn btn-sm btn-outline-secondary"

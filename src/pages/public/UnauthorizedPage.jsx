@@ -8,12 +8,12 @@ export default function UnauthorizedPage() {
         <span className="state-code">403</span>
         <h1>Acceso no autorizado</h1>
         <p>
-          Tu rol actual no tiene permiso para ver esta seccion. Inicia sesion
-          con una cuenta que corresponda al modulo que deseas probar.
+          Tu rol actual no tiene permiso para ver esta sección. Inicia sesión
+          con una cuenta que corresponda al módulo que deseas probar.
         </p>
         <div className="state-actions">
           <Link className="button button--primary" to="/login">
-            Cambiar sesion
+            Cambiar sesión
           </Link>
           <Link className="button button--secondary" to="/">
             Volver al inicio

@@ -33,7 +33,7 @@ const SearchDoctorsPage = () => {
 
   return (
     <div className="container py-4">
-      <h2 className="mb-4">Buscar Médicos</h2>
+      <h2 className="mb-4">Buscar médicos</h2>
       {error && <p role="alert">{error}</p>}
       
       <DoctorFilters 

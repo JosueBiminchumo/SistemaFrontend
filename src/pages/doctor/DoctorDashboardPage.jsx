@@ -138,7 +138,7 @@ export default function DoctorDashboardPage() {
           </div>
           <div className="stat-card">
             <span className="stat-card__value">{appointments.length}</span>
-            <span className="stat-card__label">Total citas</span>
+            <span className="stat-card__label">Total de citas</span>
           </div>
         </section>
 

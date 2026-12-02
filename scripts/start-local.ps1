@@ -1,4 +1,4 @@
-param(
+﻿param(
     [ValidateSet('start', 'backend', 'frontend')]
     [string]$Service = 'start',
     [switch]$NoBrowser
@@ -43,7 +43,7 @@ function Assert-DatabaseConfiguration {
     foreach ($overrideName in $datasourceOverrides.Keys) {
         $overrideValue = [Environment]::GetEnvironmentVariable($overrideName)
         if ($null -ne $overrideValue -and -not [string]::Equals($overrideValue, $datasourceOverrides[$overrideName], [StringComparison]::Ordinal)) {
-            throw "$overrideName contradice la configuracion MySQL indicada. Elimina ese override antes de iniciar el backend."
+            throw "$overrideName contradice la configuración MySQL indicada. Elimina ese override antes de iniciar el backend."
         }
     }
 }
@@ -82,7 +82,7 @@ function Test-OwnedListener([string]$ServerName, [int]$Port) {
     $listeners = @(Get-NetTCPConnection -State Listen -LocalPort $Port -ErrorAction SilentlyContinue)
     foreach ($listener in $listeners) {
         if ($listener.LocalAddress -notin @('127.0.0.1', '::1') -or -not (Test-OwnedServerProcess $listener.OwningProcess $ServerName)) {
-            throw "El puerto $Port esta ocupado por un proceso ajeno o incompatible (PID $($listener.OwningProcess)). No se ha cerrado ni modificado ese proceso. El backend debe usar clases normales, sin perfiles local o test."
+            throw "El puerto $Port está ocupado por un proceso ajeno o incompatible (PID $($listener.OwningProcess)). No se ha cerrado ni modificado ese proceso. El backend debe usar clases normales, sin perfiles local o test."
         }
     }
     return $listeners.Count -gt 0
@@ -95,13 +95,13 @@ if ($Service -ne 'frontend') {
     }
 }
 if ($Service -ne 'backend') {
-    if (-not $nodeInstalled) { throw 'No se encontro node.exe en PATH. Instala Node.js antes de iniciar el frontend.' }
+    if (-not $nodeInstalled) { throw 'No se encontró node.exe en PATH. Instala Node.js antes de iniciar el frontend.' }
     if (-not (Test-Path -LiteralPath $viteEntry -PathType Leaf)) { throw 'Faltan dependencias del frontend. Ejecuta npm ci en la carpeta del proyecto.' }
 }
 
 if ($Service -eq 'backend') {
     if (Test-OwnedListener 'backend' 8080) {
-        Write-Output 'El backend normal de este proyecto ya esta en ejecucion.'
+        Write-Output 'El backend normal de este proyecto ya está en ejecución.'
         exit 0
     }
     $env:JAVA_HOME = $javaRoot
@@ -119,10 +119,10 @@ if ($Service -eq 'backend') {
 }
 
 if ($Service -eq 'frontend') {
-    # Si existe un backend en el puerto esperado, tambien debe pertenecer a esta copia.
+    # Si existe un backend en el puerto esperado, también debe pertenecer a esta copia.
     $null = Test-OwnedListener 'backend' 8080
     if (Test-OwnedListener 'frontend' 5173) {
-        Write-Output 'El frontend de este proyecto ya esta en ejecucion.'
+        Write-Output 'El frontend de este proyecto ya está en ejecución.'
         exit 0
     }
     $env:VITE_API_URL = '/api/v1'
@@ -151,7 +151,7 @@ $ready = $false
 $deadline = [DateTime]::UtcNow.AddMinutes(2)
 while ([DateTime]::UtcNow -lt $deadline) {
     foreach ($startedProcess in $startedProcesses) {
-        if ($startedProcess.HasExited) { throw "Un servicio termino antes de estar listo. Revisa los registros en $logRoot" }
+        if ($startedProcess.HasExited) { throw "Un servicio terminó antes de estar listo. Revisa los registros en $logRoot" }
     }
     try {
         $backend = Invoke-WebRequest -Uri 'http://127.0.0.1:8080/api/v1/specialties' -UseBasicParsing -TimeoutSec 2
@@ -159,7 +159,7 @@ while ([DateTime]::UtcNow -lt $deadline) {
         if ($backend.StatusCode -eq 200 -and $frontend.StatusCode -eq 200) { $ready = $true; break }
     } catch { Start-Sleep -Seconds 1 }
 }
-if (-not $ready) { throw "No se pudieron iniciar los servicios. Revisa la configuracion de MySQL y los registros en $logRoot" }
+if (-not $ready) { throw "No se pudieron iniciar los servicios. Revisa la configuración de MySQL y los registros en $logRoot" }
 
 Write-Output "MediTurno listo: $previewUrl"
 Write-Output 'Accede con una cuenta administradora existente. Se aplican las migraciones normales de Flyway.'

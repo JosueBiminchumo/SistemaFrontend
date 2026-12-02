@@ -136,7 +136,7 @@ export default function RegisterForm({ onRegister }) {
             id="first-name"
             name="firstName"
             onChange={handleChange}
-            placeholder="Ana Maria"
+            placeholder="Ana María"
             type="text"
             value={values.firstName}
           />

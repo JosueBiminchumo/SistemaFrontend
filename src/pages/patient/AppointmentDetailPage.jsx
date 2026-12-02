@@ -28,7 +28,7 @@ export default function AppointmentDetailPage() {
   const handleCancel = async () => {
     const result = await Swal.fire({
       title: '¿Cancelar esta cita?',
-      text: 'La cita pasará a estado cancelada.',
+      text: 'La cita pasará al estado «Cancelada».',
       icon: 'question',
       showCancelButton: true,
       confirmButtonText: 'Cancelar cita',

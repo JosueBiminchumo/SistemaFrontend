@@ -37,7 +37,7 @@ const DoctorCard = ({ doctor }) => {
           className="btn btn-outline-primary mt-auto w-100"
           onClick={() => navigate(`/paciente/medicos/${doctor.id}`)}
         >
-          Ver Detalles y Reservar
+          Ver detalles y reservar
         </button>
       </div>
     </div>

@@ -1,19 +1,21 @@
-# MediTurno - Sistema Web para la Gestión de Citas Médicas
+# MediTurno - Sistema web para la gestión de citas médicas
 
 ## Resumen
-MediTurno es una aplicación web orientada a consultorios y centros médicos pequeños que centralizará la información de pacientes, médicos, especialidades, horarios y citas en una sola plataforma[cite: 1]. El propósito central es reducir los cruces de horarios y mejorar la organización del proceso de reserva y seguimiento de citas médicas[cite: 1].
+MediTurno es una aplicación web orientada a consultorios y centros médicos pequeños que centralizará la información de pacientes, médicos, especialidades, horarios y citas en una sola plataforma. El propósito central es reducir los cruces de horarios y mejorar la organización del proceso de reserva y seguimiento de citas médicas.
 
-##  Tecnologías y Herramientas
-* **Frontend:** React[cite: 1]
-* **Backend:** Java con Spring Boot[cite: 1]
-* **Base de Datos:** MySQL[cite: 1]
-* **Gestión y Control de Versiones:** Git, GitHub y Jira[cite: 1]
+## Tecnologías y herramientas
 
-## Roles de Usuario
-El sistema cuenta con accesos diferenciados para tres tipos de usuarios[cite: 1]:
+* **Frontend:** React
+* **Backend:** Java con Spring Boot
+* **Base de datos:** MySQL
+* **Gestión y control de versiones:** Git, GitHub y Jira
 
-* **Paciente:** Consulta médicos y horarios; reserva, cancela o reprograma citas; revisa su historial[cite: 1].
-* **Médico:** Administra su disponibilidad, consulta su agenda y actualiza el estado de las citas[cite: 1].
+## Roles de usuario
+
+El sistema cuenta con accesos diferenciados para tres tipos de usuarios:
+
+* **Paciente:** Consulta médicos y horarios; reserva, cancela o reprograma citas; revisa su historial.
+* **Médico:** Administra su disponibilidad, consulta su agenda y actualiza el estado de las citas.
 * **Administrador:** Gestiona especialidades y citas; consulta indicadores del sistema.
 
 Los registros de médicos, pacientes, horarios y citas que muestra el frontend se

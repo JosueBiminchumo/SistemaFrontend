@@ -3,6 +3,8 @@ package com.mediturno.backend.patient.controller;
 import com.mediturno.backend.patient.dto.PatientProfileResponse;
 import com.mediturno.backend.patient.dto.UpdatePatientProfileRequest;
 import com.mediturno.backend.patient.service.PatientProfileService;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -14,6 +16,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/patients/me")
+@Tag(name = "Pacientes", description = "Consulta y actualización del perfil del paciente autenticado.")
+@SecurityRequirement(name = "bearerAuth")
 public class PatientProfileController {
 
     private final PatientProfileService patientProfileService;

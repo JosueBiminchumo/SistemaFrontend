@@ -178,7 +178,7 @@ export default function AdminDashboard() {
       <header className="admin-dashboard__header">
         <div>
           <h1>Panel administrativo</h1>
-          <p>Resumen general del sistema MediTurn</p>
+          <p>Resumen general del sistema MediTurno</p>
         </div>
       </header>
 

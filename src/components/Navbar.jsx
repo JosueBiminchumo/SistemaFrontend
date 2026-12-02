@@ -38,7 +38,7 @@ export default function Navbar() {
         <Link className="navbar__brand" to="/">
           <span className="navbar__mark" aria-hidden="true"><HeartPulse size={21} /></span>
           <span className="navbar__brand-copy">
-            <strong>MediTurn</strong>
+            <strong>MediTurno</strong>
             <small>Salud a tu tiempo</small>
           </span>
         </Link>

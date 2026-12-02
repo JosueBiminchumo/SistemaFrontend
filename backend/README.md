@@ -97,6 +97,11 @@ Las fechas de cita se envían como fecha/hora ISO local (`YYYY-MM-DDTHH:mm:ss`) 
 
 La documentación OpenAPI está disponible en `/swagger-ui/index.html`. CORS se configura mediante `CORS_ALLOWED_ORIGINS`, separado por comas; el valor local predeterminado permite `http://localhost:*`.
 
+La tabla de endpoints, el formato de errores y la estrategia de pruebas están en
+[`docs/api-y-pruebas.md`](../docs/api-y-pruebas.md). El objetivo, el backlog SCRUM
+y el DER derivado de Flyway se documentan en
+[`docs/modelo-y-metodologia.md`](../docs/modelo-y-metodologia.md).
+
 ## Esquema MySQL
 
 Flyway crea el esquema al iniciar una base nueva: V1 crea `users`, V2 crea

@@ -33,14 +33,14 @@ export default function AboutPage() {
     <>
       <main className="public-page catalog-page about-page">
         <section className="catalog-hero">
-          <span className="eyebrow">Conoce MediTurn</span>
+          <span className="eyebrow">Conoce MediTurno</span>
           <h1>Tu atención médica, organizada</h1>
-          <p>MediTurn reúne el directorio de médicos, las especialidades y las herramientas para gestionar citas y el perfil del paciente.</p>
+          <p>MediTurno reúne el directorio de médicos, las especialidades y las herramientas para gestionar citas y el perfil del paciente.</p>
         </section>
 
-        <section className="catalog-content about-content" aria-label="Funciones de MediTurn">
+        <section className="catalog-content about-content" aria-label="Funciones de MediTurno">
           <div className="about-heading">
-            <h2>¿Qué puedes hacer en MediTurn?</h2>
+            <h2>¿Qué puedes hacer en MediTurno?</h2>
             <p>Estas son las funciones disponibles en la plataforma.</p>
           </div>
           <div className="about-grid">

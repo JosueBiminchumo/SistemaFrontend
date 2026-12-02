@@ -8,7 +8,7 @@ const overview = [
     icon: Stethoscope,
     label: 'Directorio',
     title: 'Médicos',
-    description: 'Conoce a los profesionales disponibles en MediTurn.',
+    description: 'Conoce a los profesionales disponibles en MediTurno.',
     path: '/medicos',
     action: 'Explorar médicos',
   },
@@ -24,9 +24,9 @@ const overview = [
     icon: ShieldCheck,
     label: 'La plataforma',
     title: 'Nosotros',
-    description: 'Descubre qué puedes hacer con MediTurn.',
+    description: 'Descubre qué puedes hacer con MediTurno.',
     path: '/nosotros',
-    action: 'Conocer MediTurn',
+    action: 'Conocer MediTurno',
   },
 ];
 
@@ -61,14 +61,14 @@ export default function HomePage() {
               </div>
             </div>
 
-            <div className="home-hero__visual" aria-label="Vista previa de MediTurn">
+            <div className="home-hero__visual" aria-label="Vista previa de MediTurno">
               <div className="home-visual-orbit home-visual-orbit--one" />
               <div className="home-visual-orbit home-visual-orbit--two" />
               <div className="home-preview-card">
                 <div className="home-preview-card__top">
                   <span className="home-preview-brand">
                     <span className="home-preview-brand__icon"><HeartPulse size={17} /></span>
-                    MediTurn
+                    MediTurno
                   </span>
                   <span className="home-preview-status"><i /> Tu espacio de salud</span>
                 </div>
@@ -94,7 +94,7 @@ export default function HomePage() {
         <section className="home-section home-overview">
           <div className="home-shell">
             <div className="home-section-heading">
-              <span className="home-section-kicker">Explora MediTurn</span>
+              <span className="home-section-kicker">Explora MediTurno</span>
               <h2>Atención médica desde un solo lugar</h2>
               <p>Conoce las secciones principales de la plataforma.</p>
             </div>
@@ -121,7 +121,7 @@ export default function HomePage() {
             <div className="home-process__intro">
               <span className="home-section-kicker">Empieza en pocos pasos</span>
               <h2>Un camino claro para organizar tu atención</h2>
-              <p>Usa las herramientas de MediTurn para encontrar profesionales y gestionar tus citas desde tu cuenta.</p>
+              <p>Usa las herramientas de MediTurno para encontrar profesionales y gestionar tus citas desde tu cuenta.</p>
               <Link className="home-text-link" to="/medicos">
                 Explorar médicos <ArrowRight size={17} aria-hidden="true" />
               </Link>

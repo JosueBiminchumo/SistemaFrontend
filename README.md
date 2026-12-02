@@ -29,6 +29,20 @@ El servicio Java/Spring Boot está en [`backend/`](./backend/README.md). Allí s
 documentan los requisitos locales, las variables de entorno y las rutas iniciales
 de autenticación.
 
+## Objetivos y calidad
+
+El objetivo del proyecto es centralizar la consulta de profesionales y la gestión
+de citas, respetando los permisos de pacientes, médicos y administradores. El
+[backlog, flujo SCRUM y DER](./docs/modelo-y-metodologia.md) describen el alcance
+y el esquema implementado a partir de las migraciones. La
+[guía de API y pruebas](./docs/api-y-pruebas.md) resume rutas, permisos y
+verificaciones reproducibles.
+
+GitHub Actions ejecuta lint y build del frontend, además de las pruebas del
+backend, en cada push y pull request. La configuración no realiza despliegues;
+las guías para publicar están en [`deploy/railway/`](./deploy/railway/README.md)
+y [`deploy/oci/`](./deploy/oci/README.md).
+
 ## Estado de médicos
 
 El administrador puede habilitar o inhabilitar médicos desde `/admin/medicos`.

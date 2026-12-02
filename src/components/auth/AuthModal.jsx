@@ -29,7 +29,7 @@ export default function AuthModal({ title, onClose, children, className = '' }) 
         <button aria-label="Cerrar" className="auth-modal__close" onClick={onClose} type="button">
           <X size={20} aria-hidden="true" />
         </button>
-        <span className="eyebrow">MediTurn</span>
+        <span className="eyebrow">MediTurno</span>
         <h1 id="auth-modal-title">{title}</h1>
         {children}
       </section>

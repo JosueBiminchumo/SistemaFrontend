@@ -4,7 +4,6 @@ import io.swagger.v3.oas.annotations.OpenAPIDefinition;
 import io.swagger.v3.oas.annotations.enums.SecuritySchemeIn;
 import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
 import io.swagger.v3.oas.annotations.info.Info;
-import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.security.SecurityScheme;
 import org.springframework.context.annotation.Configuration;
 
@@ -13,8 +12,7 @@ import org.springframework.context.annotation.Configuration;
         info = @Info(
                 title = "MediTurno API",
                 version = "v1",
-                description = "API REST para la gestión de usuarios y servicios médicos."),
-        security = @SecurityRequirement(name = "bearerAuth"))
+                description = "API REST para autenticación, agenda y gestión de servicios médicos."))
 @SecurityScheme(
         name = "bearerAuth",
         type = SecuritySchemeType.HTTP,

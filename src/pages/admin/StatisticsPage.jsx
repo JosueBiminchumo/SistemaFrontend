@@ -99,7 +99,7 @@ export default function StatisticsPage() {
     if (!report) return;
 
     const rows = [
-      ['REPORTE ESTADÍSTICO MEDITURN'],
+      ['REPORTE ESTADÍSTICO MEDITURNO'],
       ['Desde', report.from, 'Hasta', report.to],
       [],
       ['RESUMEN'],
@@ -128,7 +128,7 @@ export default function StatisticsPage() {
     const downloadUrl = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = downloadUrl;
-    link.download = 'reporte-estadistico-mediturn.csv';
+    link.download = 'reporte-estadistico-mediturno.csv';
     document.body.appendChild(link);
     link.click();
     link.remove();

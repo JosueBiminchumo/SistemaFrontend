@@ -1,5 +1,7 @@
 package com.mediturno.backend.auth.security;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -58,6 +60,30 @@ class SecurityAuthorizationIntegrationTest {
                 .andExpect(jsonPath("$.status").value(401))
                 .andExpect(jsonPath("$.path").value("/api/v1/patients/probe"))
                 .andExpect(jsonPath("$.message").value("Se requiere autenticación válida."));
+    }
+
+    @Test
+    void documentsPublicAndProtectedRoutesWithAccurateSecurity() throws Exception {
+        MvcResult result = mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andReturn();
+        JsonNode specification = objectMapper.readTree(result.getResponse().getContentAsString());
+
+        assertFalse(specification.has("security"));
+        assertFalse(specification.path("paths").path("/api/v1/auth/login")
+                .path("post").has("security"));
+        assertFalse(specification.path("paths").path("/api/v1/doctors")
+                .path("get").has("security"));
+        assertFalse(specification.path("paths").path("/api/v1/specialties")
+                .path("get").has("security"));
+        assertTrue(specification.path("paths").path("/api/v1/specialties")
+                .path("post").path("security").get(0).has("bearerAuth"));
+        assertTrue(specification.path("paths").path("/api/v1/auth/me")
+                .path("get").path("security").get(0).has("bearerAuth"));
+        assertTrue(specification.path("paths").path("/api/v1/doctors/me/schedule")
+                .path("get").path("security").get(0).has("bearerAuth"));
+        assertTrue(specification.path("paths").path("/api/v1/appointments")
+                .path("post").path("security").get(0).has("bearerAuth"));
     }
 
     @Test

@@ -19,11 +19,14 @@ import com.mediturno.backend.doctor.dto.DoctorScheduleEntryResponse;
 import com.mediturno.backend.doctor.dto.DoctorScheduleResponse;
 import com.mediturno.backend.doctor.dto.DoctorScheduleUpdateRequest;
 import com.mediturno.backend.doctor.service.DoctorService;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
 import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/v1/doctors")
+@Tag(name = "Médicos", description = "Directorio público y horarios de atención.")
 public class DoctorController {
 
     private final DoctorService doctorService;
@@ -50,11 +53,13 @@ public class DoctorController {
     }
 
     @GetMapping("/me/schedule")
+    @SecurityRequirement(name = "bearerAuth")
     public List<DoctorScheduleEntryResponse> ownSchedule(@AuthenticationPrincipal UserDetails user) {
         return doctorService.getOwnSchedule(user.getUsername());
     }
 
     @PutMapping("/me/schedule")
+    @SecurityRequirement(name = "bearerAuth")
     public void replaceOwnSchedule(
             @AuthenticationPrincipal UserDetails user,
             @Valid @RequestBody List<@Valid DoctorScheduleUpdateRequest> requests) {

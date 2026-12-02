@@ -11,9 +11,13 @@ import org.springframework.web.bind.annotation.RestController;
 import com.mediturno.backend.statistics.dto.AppointmentSeriesResponse;
 import com.mediturno.backend.statistics.dto.StatisticsDashboardResponse;
 import com.mediturno.backend.statistics.service.StatisticsService;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
 @RestController
 @RequestMapping("/api/v1/statistics")
+@Tag(name = "Estadísticas", description = "Indicadores administrativos de citas.")
+@SecurityRequirement(name = "bearerAuth")
 public class StatisticsController {
 
     private final StatisticsService statisticsService;

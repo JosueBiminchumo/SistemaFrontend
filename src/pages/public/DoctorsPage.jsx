@@ -37,7 +37,7 @@ export default function DoctorsPage() {
     <main className="public-page">
       <section className="list-hero">
         <span className="eyebrow">Directorio público</span>
-        <h1>Médicos disponibles en MediTurn</h1>
+        <h1>Médicos disponibles en MediTurno</h1>
         <p>Consulta los médicos y especialidades registrados.</p>
       </section>
 

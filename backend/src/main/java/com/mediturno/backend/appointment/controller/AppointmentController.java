@@ -22,9 +22,13 @@ import com.mediturno.backend.appointment.service.AppointmentService;
 import com.mediturno.backend.user.domain.User;
 
 import jakarta.validation.Valid;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
 @RestController
 @RequestMapping("/api/v1/appointments")
+@Tag(name = "Citas", description = "Reserva y gestión de citas médicas.")
+@SecurityRequirement(name = "bearerAuth")
 public class AppointmentController {
 
     private final AppointmentService appointmentService;

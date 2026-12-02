@@ -6,6 +6,8 @@ import com.mediturno.backend.auth.dto.RegisterRequest;
 import com.mediturno.backend.auth.dto.UserSummary;
 import com.mediturno.backend.auth.service.AuthService;
 import com.mediturno.backend.user.domain.User;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -18,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/auth")
+@Tag(name = "Autenticación", description = "Registro, inicio de sesión e identidad autenticada.")
 public class AuthController {
 
     private final AuthService authService;
@@ -37,6 +40,7 @@ public class AuthController {
     }
 
     @GetMapping("/me")
+    @SecurityRequirement(name = "bearerAuth")
     public UserSummary currentUser(@AuthenticationPrincipal User user) {
         return UserSummary.from(user);
     }

@@ -55,40 +55,53 @@ flowchart LR
 
 ## Modelo entidad-relación
 
-El DER corresponde a las migraciones Flyway `V1`–`V3`. `V4` solo carga datos
-sintéticos de catálogo para facilitar una demostración; no cambia las relaciones.
+El DER representa el esquema final después de las migraciones Flyway `V1`–`V5`.
+`V4` agrega datos sintéticos de catálogo y no modifica las relaciones; `V5`
+normaliza la relación entre médicos y especialidades y añade la especialidad a
+cada cita.
 
+<!-- mermaid-checked: every attribute is `<type> <name> [<key>] ["<description>"]` with at most one of PK/FK/UK, no \n in descriptions, no {} in descriptions, every relationship label is double-quoted -->
 ```mermaid
 erDiagram
     USERS ||--o| PATIENTS : "perfil de paciente"
     USERS ||--o| DOCTORS : "cuenta del médico"
-    SPECIALTIES ||--o{ DOCTORS : "clasifica"
+    DOCTORS }o--o{ SPECIALTIES : "ofrece"
     DOCTORS ||--o{ DOCTOR_SCHEDULES : "define horarios"
     PATIENTS ||--o{ CITAS : "reserva"
     DOCTORS ||--o{ CITAS : "atiende"
+    SPECIALTIES ||--o{ CITAS : "se selecciona para"
 
     USERS {
         bigint id PK
+        varchar first_name
+        varchar last_name
         varchar email UK
+        varchar password_hash
         varchar role
         boolean active
+        timestamp created_at
+        timestamp updated_at
     }
     PATIENTS {
-        bigint user_id PK, FK
+        bigint user_id PK "FK a USERS"
         varchar document_number UK
         date birth_date
         varchar phone
+        timestamp created_at
+        timestamp updated_at
     }
     SPECIALTIES {
         bigint id PK
         varchar name UK
+        varchar description
         boolean active
+        timestamp created_at
     }
     DOCTORS {
         bigint id PK
-        bigint user_id FK, UK
-        bigint specialty_id FK
+        bigint user_id FK "unique"
         varchar license_number UK
+        varchar biography
         boolean active
     }
     DOCTOR_SCHEDULES {
@@ -98,26 +111,33 @@ erDiagram
         time start_time
         time end_time
         int slot_minutes
+        boolean active
     }
     CITAS {
         bigint id PK
         bigint patient_id FK
         bigint doctor_id FK
+        bigint specialty_id FK
         datetime start_at
         datetime end_at
         varchar status
+        varchar reason
         varchar active_slot_key UK
+        datetime created_at
+        datetime updated_at
         bigint version
     }
 ```
 
-`patients.user_id` es clave primaria y referencia a `users.id`; `doctors.user_id`
-es único y también referencia a `users.id`. Así se separan los datos comunes de
-cuenta de los datos propios de cada perfil. Una especialidad puede asociarse a
-varios médicos; cada médico puede tener varios horarios y citas. Las claves
-foráneas preservan las relaciones y las restricciones únicas protegen correo,
-documento, licencia y horario activo. `citas.version` permite control optimista
-de concurrencia. Las migraciones son la fuente de verdad del esquema.
+`patients.user_id` es clave primaria y foránea a `users.id`; `doctors.user_id`
+es una clave foránea única a `users.id`. La relación muchos-a-muchos entre
+médicos y especialidades se almacena en `doctor_specialties`, cuya clave primaria
+compuesta está formada por `doctor_id` y `specialty_id`; en el DER se representa
+como relación directa para facilitar su lectura. Cada cita referencia al
+paciente, al médico y a la especialidad elegida. Las restricciones únicas
+protegen correo, documento, licencia y horario activo. `citas.version` permite
+control optimista de concurrencia. Las migraciones son la fuente de verdad del
+esquema.
 
 ## Validación reproducible
 

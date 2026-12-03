@@ -1,9 +1,14 @@
 package com.mediturno.backend.specialty.dto;
 
+import java.util.List;
+
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 public record SpecialtyRequest(
         @NotBlank @Size(max = 100) String name,
-        @Size(max = 255) String description) {
+        @Size(max = 255) String description,
+        List<@NotNull @Positive Long> doctorIds) {
 }

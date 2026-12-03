@@ -12,12 +12,32 @@ export default function LoginPage() {
   const location = useLocation();
   const backgroundLocation = location.state?.backgroundLocation || HOME_LOCATION;
   const closeModal = useCallback(() => {
+    sessionStorage.removeItem('mediturn_auth_return_to');
     navigate(backgroundLocation, { replace: true });
   }, [backgroundLocation, navigate]);
 
   const handleLogin = (user) => {
     localStorage.setItem('mediturn_user', JSON.stringify(user));
-    navigate(user.dashboardPath);
+    const fromLocation = location.state?.from;
+    const savedLocation = typeof fromLocation === 'string'
+      ? fromLocation
+      : fromLocation
+        ? `${fromLocation.pathname}${fromLocation.search ?? ''}${fromLocation.hash ?? ''}`
+        : sessionStorage.getItem('mediturn_auth_return_to');
+    sessionStorage.removeItem('mediturn_auth_return_to');
+    const role = typeof user.role === 'string' ? user.role.trim().toUpperCase() : '';
+    const roleRoot = {
+      ADMIN: '/admin',
+      DOCTOR: '/medico',
+      MEDICO: '/medico',
+      PATIENT: '/paciente',
+      PACIENTE: '/paciente',
+    }[role];
+    const canReturnToSavedLocation = roleRoot
+      && savedLocation
+      && (savedLocation === roleRoot || savedLocation.startsWith(`${roleRoot}/`));
+
+    navigate(canReturnToSavedLocation ? savedLocation : user.dashboardPath, { replace: true });
   };
 
   return (

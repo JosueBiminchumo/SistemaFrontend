@@ -27,10 +27,20 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    const requestUrl = error.config?.url ?? '';
+    const isAuthenticationRequest = /\/auth\/(login|register)(?:[?#]|$)/i.test(requestUrl);
+
+    if (error.response?.status === 401 && !isAuthenticationRequest) {
+      if (!['/login', '/registro'].includes(window.location.pathname)) {
+        sessionStorage.setItem(
+          'mediturn_auth_return_to',
+          `${window.location.pathname}${window.location.search}${window.location.hash}`,
+        );
+      }
       localStorage.removeItem('token');
-      if (window.location.pathname !== '/login') {
-        window.location.href = '/login';
+      localStorage.removeItem('mediturn_user');
+      if (!['/login', '/registro'].includes(window.location.pathname)) {
+        window.location.replace('/login');
       }
     }
     const message =

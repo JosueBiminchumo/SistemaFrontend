@@ -18,6 +18,35 @@ const specialtyIcons = {
   Oftalmología: '👁️',
 };
 
+const BOOKING_DRAFT_KEY = 'mediturn_booking_draft';
+
+function readBookingDraft() {
+  const savedDraft = sessionStorage.getItem(BOOKING_DRAFT_KEY);
+  if (!savedDraft) return null;
+
+  try {
+    const draft = JSON.parse(savedDraft);
+    if (!draft || typeof draft !== 'object') {
+      sessionStorage.removeItem(BOOKING_DRAFT_KEY);
+      return null;
+    }
+
+    return {
+      currentStep: Number.isInteger(draft.currentStep) && draft.currentStep >= 1 && draft.currentStep <= 5
+        ? draft.currentStep
+        : 1,
+      selectedSpecialty: draft.selectedSpecialty ?? null,
+      selectedDoctor: draft.selectedDoctor ?? null,
+      selectedDate: typeof draft.selectedDate === 'string' ? draft.selectedDate : '',
+      selectedTime: typeof draft.selectedTime === 'string' ? draft.selectedTime : '',
+      reason: typeof draft.reason === 'string' ? draft.reason : '',
+    };
+  } catch {
+    sessionStorage.removeItem(BOOKING_DRAFT_KEY);
+    return null;
+  }
+}
+
 function getLocalDate() {
   const now = new Date();
   now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
@@ -26,20 +55,23 @@ function getLocalDate() {
 
 export default function BookAppointmentPage() {
   const navigate = useNavigate();
+  const [restoredDraft] = useState(readBookingDraft);
 
-  const [currentStep, setCurrentStep] = useState(1);
+  const [currentStep, setCurrentStep] = useState(restoredDraft?.currentStep ?? 1);
   const [specialties, setSpecialties] = useState([]);
   const [doctors, setDoctors] = useState([]);
   const [availableTimes, setAvailableTimes] = useState([]);
-  const [selectedSpecialty, setSelectedSpecialty] = useState(null);
-  const [selectedDoctor, setSelectedDoctor] = useState(null);
-  const [selectedDate, setSelectedDate] = useState('');
-  const [selectedTime, setSelectedTime] = useState('');
-  const [reason, setReason] = useState('');
+  const [selectedSpecialty, setSelectedSpecialty] = useState(restoredDraft?.selectedSpecialty ?? null);
+  const [selectedDoctor, setSelectedDoctor] = useState(restoredDraft?.selectedDoctor ?? null);
+  const [selectedDate, setSelectedDate] = useState(restoredDraft?.selectedDate ?? '');
+  const [selectedTime, setSelectedTime] = useState(restoredDraft?.selectedTime ?? '');
+  const [reason, setReason] = useState(restoredDraft?.reason ?? '');
   const [error, setError] = useState('');
   const [isLoadingSpecialties, setIsLoadingSpecialties] = useState(true);
-  const [isLoadingDoctors, setIsLoadingDoctors] = useState(false);
-  const [isLoadingTimes, setIsLoadingTimes] = useState(false);
+  const [isLoadingDoctors, setIsLoadingDoctors] = useState(Boolean(restoredDraft?.selectedSpecialty));
+  const [isLoadingTimes, setIsLoadingTimes] = useState(
+    Boolean(restoredDraft?.selectedDoctor && restoredDraft?.selectedDate),
+  );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [availabilityRefresh, setAvailabilityRefresh] = useState(0);
   const [confirmBookingOpen, setConfirmBookingOpen] = useState(false);
@@ -47,6 +79,17 @@ export default function BookAppointmentPage() {
   const specialty = specialties.find((item) => item.id === selectedSpecialty);
   const doctor = doctors.find((item) => item.id === selectedDoctor);
   const doctorName = doctor ? `${doctor.firstName} ${doctor.lastName}` : '';
+
+  useEffect(() => {
+    sessionStorage.setItem(BOOKING_DRAFT_KEY, JSON.stringify({
+      currentStep,
+      selectedSpecialty,
+      selectedDoctor,
+      selectedDate,
+      selectedTime,
+      reason,
+    }));
+  }, [currentStep, selectedSpecialty, selectedDoctor, selectedDate, selectedTime, reason]);
 
   useEffect(() => {
     let active = true;
@@ -153,7 +196,7 @@ export default function BookAppointmentPage() {
 
   const handleNext = () => {
     if (currentStep === 1) {
-      if (!selectedSpecialty) {
+      if (!specialty) {
         Swal.fire({
           title: 'Selecciona una especialidad',
           text: 'Debes seleccionar una especialidad para continuar.',
@@ -170,7 +213,7 @@ export default function BookAppointmentPage() {
     }
 
     if (currentStep === 2) {
-      if (!selectedDoctor) {
+      if (!doctor) {
         Swal.fire({
           title: 'Selecciona un médico',
           text: 'Debes seleccionar un médico para continuar.',
@@ -234,6 +277,7 @@ export default function BookAppointmentPage() {
 
   const handlePrevious = () => {
     if (currentStep === 1) {
+      sessionStorage.removeItem(BOOKING_DRAFT_KEY);
       navigate('/paciente');
       return;
     }
@@ -264,6 +308,7 @@ export default function BookAppointmentPage() {
         startAt: `${selectedDate}T${selectedTime}:00`,
         reason: reason.trim(),
       });
+      sessionStorage.removeItem(BOOKING_DRAFT_KEY);
 
       await Swal.fire({
         title: 'Cita reservada con éxito',
@@ -279,8 +324,10 @@ export default function BookAppointmentPage() {
       const message =
         requestError?.message || 'No se pudo reservar la cita. Intenta nuevamente.';
       setError(message);
-      setSelectedTime('');
-      setAvailabilityRefresh((current) => current + 1);
+      if (requestError.response?.status !== 401) {
+        setSelectedTime('');
+        setAvailabilityRefresh((current) => current + 1);
+      }
       await Swal.fire({
         title: 'No se pudo reservar la cita',
         text: message,
@@ -648,6 +695,11 @@ export default function BookAppointmentPage() {
                   : ''
               }`}
               onClick={handleNext}
+              disabled={
+                (currentStep === 1 && isLoadingSpecialties)
+                || (currentStep === 2 && isLoadingDoctors)
+                || (currentStep === 3 && isLoadingTimes)
+              }
             >
               Siguiente &gt;
             </button>
@@ -656,7 +708,7 @@ export default function BookAppointmentPage() {
               type="button"
               className="btn-siguiente active"
               onClick={handleSubmit}
-              disabled={isSubmitting}
+              disabled={isSubmitting || isLoadingTimes}
             >
               {isSubmitting ? 'Guardando...' : 'Confirmar cita'}
             </button>

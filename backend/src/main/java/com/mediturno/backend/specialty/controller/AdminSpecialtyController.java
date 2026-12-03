@@ -36,6 +36,6 @@ public class AdminSpecialtyController {
     public SpecialtyResponse updateStatus(
             @PathVariable Long id,
             @Valid @RequestBody SpecialtyStatusRequest request) {
-        return specialtyService.updateStatus(id, request.active());
+        return specialtyService.updateStatus(id, request.active(), request.doctorIds());
     }
 }

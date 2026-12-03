@@ -53,6 +53,7 @@ export default function SpecialtiesManagementPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [pendingAction, setPendingAction] = useState(null);
+  const [assignmentError, setAssignmentError] = useState('');
 
   useEffect(() => {
     Promise.all([listSpecialtiesForAdmin(), listDoctorsForAdmin()])
@@ -82,6 +83,33 @@ export default function SpecialtiesManagementPage() {
     );
   }, [search, specialties]);
   const activeDoctors = doctors.filter((doctor) => doctor.active);
+  const doctorsAssignedTo = (specialtyId) => doctors.filter((doctor) => (
+    doctor.specialties?.some((item) => item.id === specialtyId)
+  ));
+  const activeDoctorCount = (specialtyId) => doctorsAssignedTo(specialtyId)
+    .filter((doctor) => doctor.active).length;
+  const assignableDoctors = (specialtyId) => activeDoctors.filter((doctor) => (
+    !doctor.specialties?.some((item) => item.id === specialtyId)
+  ));
+  const syncSpecialtyDoctors = (specialty, doctorIds = []) => {
+    const assignedDoctorIds = new Set(doctorIds);
+    setDoctors((current) => current.map((doctor) => {
+      const currentSpecialties = doctor.specialties ?? [];
+      const alreadyAssigned = currentSpecialties.some((item) => item.id === specialty.id);
+      if (!alreadyAssigned && !assignedDoctorIds.has(doctor.id)) return doctor;
+      const assignedSpecialties = alreadyAssigned
+        ? currentSpecialties.map((item) => item.id === specialty.id
+          ? { ...item, name: specialty.name, active: specialty.active }
+          : item)
+        : [...currentSpecialties, { id: specialty.id, name: specialty.name, active: specialty.active }];
+      return {
+        ...doctor,
+        specialty: assignedSpecialties.map((item) => item.name).join(', '),
+        specialtyId: assignedSpecialties[0].id,
+        specialties: assignedSpecialties,
+      };
+    }));
+  };
 
   const openNewModal = () => {
     setSelectedSpecialty(null);
@@ -150,7 +178,7 @@ export default function SpecialtiesManagementPage() {
       values: {
         name,
         description,
-        ...(selectedSpecialty ? {} : { doctorIds: form.doctorIds }),
+        doctorIds: form.doctorIds,
       },
     });
   };
@@ -167,7 +195,21 @@ export default function SpecialtiesManagementPage() {
         setSpecialties((current) => current.map((item) => item.id === updated.id
           ? { ...item, ...updated, description: updated.description ?? '' }
           : item));
+        syncSpecialtyDoctors(updated);
         setPendingAction(null);
+        return;
+      }
+
+      if (pendingAction.type === 'enable-assignment') {
+        const { specialty, doctorIds } = pendingAction;
+        const updated = await updateSpecialtyStatus(specialty.id, true, doctorIds);
+        const savedSpecialty = { ...updated, description: updated.description ?? '', icon: specialty.icon };
+        setSpecialties((current) => current.map((item) => item.id === savedSpecialty.id
+          ? savedSpecialty
+          : item));
+        syncSpecialtyDoctors(savedSpecialty, doctorIds);
+        setPendingAction(null);
+        setAssignmentError('');
         return;
       }
 
@@ -180,34 +222,23 @@ export default function SpecialtiesManagementPage() {
         description: specialty.description ?? '',
         icon: selected?.icon ?? 'stethoscope',
       };
-      if (!selected) {
-        const assignedDoctorIds = new Set(values.doctorIds);
-        setDoctors((current) => current.map((doctor) => {
-          if (!assignedDoctorIds.has(doctor.id)) return doctor;
-          const assignedSpecialties = [
-            ...(doctor.specialties ?? []),
-            { id: savedSpecialty.id, name: savedSpecialty.name, active: true },
-          ];
-          return {
-            ...doctor,
-            specialty: assignedSpecialties.map((item) => item.name).join(', '),
-            specialtyId: assignedSpecialties[0].id,
-            specialties: assignedSpecialties,
-          };
-        }));
-      }
+      syncSpecialtyDoctors(savedSpecialty, values.doctorIds);
       setSpecialties((currentSpecialties) => selected
         ? currentSpecialties.map((item) => item.id === savedSpecialty.id ? savedSpecialty : item)
         : [...currentSpecialties, savedSpecialty]);
       closeModal();
       setPendingAction(null);
     } catch (requestError) {
-      if (pendingAction.type === 'status') {
+      if (pendingAction.type === 'enable-assignment') {
+        setAssignmentError(requestError.message);
+      } else if (pendingAction.type === 'status') {
         setActionError(requestError.message);
       } else {
         setError(requestError.message);
       }
-      setPendingAction(null);
+      if (pendingAction.type !== 'enable-assignment') {
+        setPendingAction(null);
+      }
     } finally {
       setIsSaving(false);
     }
@@ -215,6 +246,11 @@ export default function SpecialtiesManagementPage() {
 
   const requestStatusChange = (specialty) => {
     setActionError('');
+    if (!specialty.active && activeDoctorCount(specialty.id) === 0) {
+      setAssignmentError('');
+      setPendingAction({ type: 'enable-assignment', specialty, doctorIds: [] });
+      return;
+    }
     setPendingAction({ type: 'status', specialty });
   };
 
@@ -412,6 +448,41 @@ export default function SpecialtiesManagementPage() {
                   </fieldset>
                 )}
 
+                {selectedSpecialty && (
+                  <fieldset className="specialty-doctor-assignment">
+                    <legend>Asignar médicos</legend>
+                    <p>Las asignaciones actuales se conservan. Puedes añadir médicos activos sin quitar a los que ya atienden.</p>
+                    {doctorsAssignedTo(selectedSpecialty.id).length > 0 && (
+                      <div className="specialty-doctor-assignment__current">
+                        <strong>Médicos asignados</strong>
+                        {doctorsAssignedTo(selectedSpecialty.id).map((doctor) => (
+                          <span key={doctor.id}>
+                            {doctor.firstName} {doctor.lastName}
+                            {doctor.active ? ' · Activo' : ' · Inactivo'}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    {assignableDoctors(selectedSpecialty.id).length === 0 ? (
+                      <p>No hay otros médicos activos disponibles para asignar.</p>
+                    ) : assignableDoctors(selectedSpecialty.id).map((doctor) => (
+                      <label key={doctor.id}>
+                        <input
+                          checked={form.doctorIds.includes(doctor.id)}
+                          onChange={(event) => setForm((current) => ({
+                            ...current,
+                            doctorIds: event.target.checked
+                              ? [...current.doctorIds, doctor.id]
+                              : current.doctorIds.filter((id) => id !== doctor.id),
+                          }))}
+                          type="checkbox"
+                        />
+                        <span>{doctor.firstName} {doctor.lastName} — {doctor.email}</span>
+                      </label>
+                    ))}
+                  </fieldset>
+                )}
+
                 {error && (
                   <p className="specialty-modal__error">{error}</p>
                 )}
@@ -438,8 +509,78 @@ export default function SpecialtiesManagementPage() {
           </section>
         </div>
       )}
+      {pendingAction?.type === 'enable-assignment' && (
+        <div className="specialty-modal" role="presentation">
+          <section
+            className="specialty-modal__content"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="enable-specialty-title"
+          >
+            <header className="specialty-modal__header">
+              <h2 id="enable-specialty-title">Asigna médicos para habilitar</h2>
+              <button
+                type="button"
+                onClick={() => !isSaving && setPendingAction(null)}
+                aria-label="Cerrar asignación"
+                disabled={isSaving}
+              >
+                <X size={19} />
+              </button>
+            </header>
+            <div className="specialty-modal__body">
+              <p>
+                <strong>{pendingAction.specialty.name}</strong> no tiene médicos activos asignados.
+                Selecciona al menos uno para habilitarla.
+              </p>
+              <fieldset className="specialty-doctor-assignment">
+                <legend>Médicos disponibles <span>*</span></legend>
+                {assignableDoctors(pendingAction.specialty.id).length === 0 ? (
+                  <p role="status">No hay otros médicos activos disponibles. Registra o habilita un médico antes de continuar.</p>
+                ) : assignableDoctors(pendingAction.specialty.id).map((doctor) => (
+                  <label key={doctor.id}>
+                    <input
+                      checked={pendingAction.doctorIds.includes(doctor.id)}
+                      onChange={(event) => {
+                        setAssignmentError('');
+                        setPendingAction((current) => ({
+                          ...current,
+                          doctorIds: event.target.checked
+                            ? [...current.doctorIds, doctor.id]
+                            : current.doctorIds.filter((id) => id !== doctor.id),
+                        }));
+                      }}
+                      type="checkbox"
+                    />
+                    <span>{doctor.firstName} {doctor.lastName} — {doctor.email}</span>
+                  </label>
+                ))}
+              </fieldset>
+              {assignmentError && <p className="specialty-modal__error" role="alert">{assignmentError}</p>}
+            </div>
+            <footer className="specialty-modal__footer">
+              <button
+                type="button"
+                className="specialty-modal__cancel"
+                disabled={isSaving}
+                onClick={() => setPendingAction(null)}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="specialty-modal__save"
+                disabled={isSaving || pendingAction.doctorIds.length === 0}
+                onClick={confirmPendingAction}
+              >
+                {isSaving ? 'Guardando...' : 'Asignar y habilitar'}
+              </button>
+            </footer>
+          </section>
+        </div>
+      )}
       <ConfirmModal
-        open={Boolean(pendingAction)}
+        open={pendingAction?.type === 'status' || pendingAction?.type === 'save'}
         title={pendingAction?.type === 'status'
           ? pendingAction.specialty.active ? '¿Deshabilitar especialidad?' : '¿Habilitar especialidad?'
           : selectedSpecialty ? '¿Guardar los cambios?' : '¿Agregar especialidad?'}

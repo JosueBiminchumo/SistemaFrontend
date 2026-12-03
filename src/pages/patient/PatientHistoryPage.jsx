@@ -47,7 +47,7 @@ export default function PatientHistoryPage() {
         <button
           type="button"
           className="back-history-button"
-          onClick={() => navigate(-1)}
+          onClick={() => navigate('/paciente')}
         >
           ← Volver
         </button>
@@ -130,7 +130,8 @@ export default function PatientHistoryPage() {
                             title="Ver detalle"
                             onClick={() =>
                               navigate(
-                                `/paciente/cita/${appointment.id}`
+                                `/paciente/cita/${appointment.id}`,
+                                { state: { returnTo: '/paciente/historial' } },
                               )
                             }
                           >

@@ -43,6 +43,7 @@ export default function AppointmentCard({ appointment, onCancel }) {
       <div className="actions">
         <Link
           to={`/paciente/cita/${appointment.id}`}
+          state={{ returnTo: '/paciente/mis-citas' }}
           className="icon-btn"
           title="Ver detalle"
         >

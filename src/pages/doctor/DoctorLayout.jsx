@@ -26,7 +26,7 @@ export default function DoctorLayout({ children }) {
 
   const handleLogout = () => {
     logout();
-    navigate('/login');
+    navigate('/login', { replace: true });
   };
 
   const fullName = profile ? `${profile.firstName} ${profile.lastName}` : 'Cargando cuenta...';

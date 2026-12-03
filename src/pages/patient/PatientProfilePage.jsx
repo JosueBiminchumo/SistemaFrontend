@@ -123,7 +123,7 @@ export default function PatientProfilePage() {
         <button
           type="button"
           className="back-profile-button"
-          onClick={() => navigate(-1)}
+          onClick={() => navigate('/paciente')}
         >
           ← Volver
         </button>

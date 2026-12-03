@@ -76,7 +76,7 @@ export default function MyAppointmentsPage() {
         <button
           type="button"
           className="back-appointments-button"
-          onClick={() => navigate(-1)}
+          onClick={() => navigate('/paciente')}
         >
           ← Volver
         </button>

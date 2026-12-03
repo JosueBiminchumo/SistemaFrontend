@@ -1,6 +1,11 @@
 package com.mediturno.backend.specialty.dto;
 
-import jakarta.validation.constraints.NotNull;
+import java.util.List;
 
-public record SpecialtyStatusRequest(@NotNull Boolean active) {
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+
+public record SpecialtyStatusRequest(
+        @NotNull Boolean active,
+        List<@NotNull @Positive Long> doctorIds) {
 }

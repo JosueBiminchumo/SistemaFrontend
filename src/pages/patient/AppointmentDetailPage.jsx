@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import Swal from 'sweetalert2';
 import ConfirmModal from '../../components/common/ConfirmModal';
 import { cancelAppointment, getAppointment } from '../../services/appointmentService';
@@ -14,7 +14,11 @@ const statusLabels = {
 
 export default function AppointmentDetailPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { id } = useParams();
+  const returnTo = ['/paciente', '/paciente/historial'].includes(location.state?.returnTo)
+    ? location.state.returnTo
+    : '/paciente/mis-citas';
   const [appointment, setAppointment] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -60,7 +64,7 @@ export default function AppointmentDetailPage() {
     return (
       <main className="appointment-detail-page">
         <section className="appointment-detail-container">
-          <button type="button" className="back-detail-button" onClick={() => navigate(-1)}>
+          <button type="button" className="back-detail-button" onClick={() => navigate(returnTo)}>
             ← Volver
           </button>
           <div className="appointment-detail-header">
@@ -89,7 +93,7 @@ export default function AppointmentDetailPage() {
   return (
     <main className="appointment-detail-page">
       <section className="appointment-detail-container">
-        <button type="button" className="back-detail-button" onClick={() => navigate(-1)}>
+        <button type="button" className="back-detail-button" onClick={() => navigate(returnTo)}>
           ← Volver
         </button>
 
@@ -138,7 +142,9 @@ export default function AppointmentDetailPage() {
             <button
               type="button"
               className="reschedule-button"
-              onClick={() => navigate(`/paciente/cita/${appointment.id}/reprogramar`)}
+              onClick={() => navigate(`/paciente/cita/${appointment.id}/reprogramar`, {
+                state: { returnTo },
+              })}
             >
               Reprogramar cita
             </button>

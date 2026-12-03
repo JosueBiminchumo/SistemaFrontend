@@ -1,4 +1,4 @@
-import { Navigate } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 import { isAuthenticated, getUserRole } from '../services/authService';
 
 function normalizeRole(role) {
@@ -13,8 +13,10 @@ function normalizeRole(role) {
  * allowedRoles es opcional: si se omite, solo exige estar autenticado.
  */
 export default function ProtectedRoute({ children, allowedRoles }) {
+  const location = useLocation();
+
   if (!isAuthenticated()) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/login" replace state={{ from: location }} />;
   }
 
   if (allowedRoles) {
@@ -22,7 +24,7 @@ export default function ProtectedRoute({ children, allowedRoles }) {
     const userRole = normalizeRole(getUserRole());
 
     if (!normalizedAllowedRoles.includes(userRole)) {
-      return <Navigate to="/login" replace />;
+      return <Navigate to="/login" replace state={{ from: location }} />;
     }
   }
 

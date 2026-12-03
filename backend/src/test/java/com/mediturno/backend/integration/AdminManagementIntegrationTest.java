@@ -217,6 +217,59 @@ class AdminManagementIntegrationTest {
     }
 
     @Test
+    void editingSpecialtyAddsDoctorsWithoutRemovingExistingAssignments() throws Exception {
+        Doctor secondDoctor = insertDoctor(availableDoctor, activeSpecialty, "CMP-EDIT");
+
+        mockMvc.perform(post("/api/v1/specialties")
+                        .header("Authorization", bearer(adminToken))
+                        .contentType("application/json")
+                        .content("{\"name\":\"Neurología\",\"description\":\"Sistema nervioso\","
+                                + "\"doctorIds\":[" + doctor.getId() + "]}"))
+                .andExpect(status().isCreated());
+
+        long specialtyId = jdbcTemplate.queryForObject(
+                "select id from specialties where name = ?", Long.class, "Neurología");
+        mockMvc.perform(put("/api/v1/specialties/{id}", specialtyId)
+                        .header("Authorization", bearer(adminToken))
+                        .contentType("application/json")
+                        .content("{\"name\":\"Neurología\",\"description\":\"Sistema nervioso actualizado\","
+                                + "\"doctorIds\":[" + secondDoctor.getId() + "]}"))
+                .andExpect(status().isOk());
+
+        assertThat(jdbcTemplate.queryForObject(
+                "select count(*) from doctor_specialties where specialty_id = ?",
+                Integer.class, specialtyId))
+                .isEqualTo(2);
+        assertThat(jdbcTemplate.queryForObject(
+                "select count(*) from doctor_specialties where doctor_id = ? and specialty_id = ?",
+                Integer.class, doctor.getId(), specialtyId))
+                .isEqualTo(1);
+        assertThat(jdbcTemplate.queryForObject(
+                "select count(*) from doctor_specialties where doctor_id = ? and specialty_id = ?",
+                Integer.class, secondDoctor.getId(), specialtyId))
+                .isEqualTo(1);
+    }
+
+    @Test
+    void activatingSpecialtyCanAssignAnActiveDoctorInTheSameRequest() throws Exception {
+        Specialty inactiveSpecialty = specialtyRepository.saveAndFlush(new Specialty("Neurología", "Sistema nervioso"));
+        inactiveSpecialty.deactivate();
+        specialtyRepository.saveAndFlush(inactiveSpecialty);
+
+        mockMvc.perform(patch("/api/v1/admin/specialties/{id}/status", inactiveSpecialty.getId())
+                        .header("Authorization", bearer(adminToken))
+                        .contentType("application/json")
+                        .content("{\"active\":true,\"doctorIds\":[" + doctor.getId() + "]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.active").value(true));
+
+        assertThat(jdbcTemplate.queryForObject(
+                "select count(*) from doctor_specialties where doctor_id = ? and specialty_id = ?",
+                Integer.class, doctor.getId(), inactiveSpecialty.getId()))
+                .isEqualTo(1);
+    }
+
+    @Test
     void editingDoctorKeepsProfileIdAndAdminDirectoriesAreProtected() throws Exception {
         mockMvc.perform(put("/api/v1/admin/doctors/{id}", doctor.getId())
                         .header("Authorization", bearer(adminToken))

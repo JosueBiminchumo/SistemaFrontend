@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import Swal from 'sweetalert2';
 import ConfirmModal from '../../components/common/ConfirmModal';
 import {
@@ -14,13 +14,42 @@ function localDateString(date) {
   return localDate.toISOString().slice(0, 10);
 }
 
+function readRescheduleDraft(id) {
+  const key = `mediturn_reschedule_draft_${id}`;
+  const savedDraft = sessionStorage.getItem(key);
+  if (!savedDraft) return null;
+
+  try {
+    const draft = JSON.parse(savedDraft);
+    if (!draft || typeof draft !== 'object') {
+      sessionStorage.removeItem(key);
+      return null;
+    }
+
+    return {
+      date: typeof draft.date === 'string' ? draft.date : '',
+      time: typeof draft.time === 'string' ? draft.time : '',
+      reason: typeof draft.reason === 'string' ? draft.reason : '',
+    };
+  } catch {
+    sessionStorage.removeItem(key);
+    return null;
+  }
+}
+
 export default function RescheduleAppointmentPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { id } = useParams();
+  const [restoredDraft] = useState(() => readRescheduleDraft(id));
+  const draftKey = `mediturn_reschedule_draft_${id}`;
+  const returnTo = ['/paciente', '/paciente/historial'].includes(location.state?.returnTo)
+    ? location.state.returnTo
+    : '/paciente/mis-citas';
   const [appointment, setAppointment] = useState(null);
-  const [date, setDate] = useState('');
-  const [time, setTime] = useState('');
-  const [reason, setReason] = useState('');
+  const [date, setDate] = useState(restoredDraft?.date ?? '');
+  const [time, setTime] = useState(restoredDraft?.time ?? '');
+  const [reason, setReason] = useState(restoredDraft?.reason ?? '');
   const [availableTimes, setAvailableTimes] = useState([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -28,14 +57,19 @@ export default function RescheduleAppointmentPage() {
   const [confirmRescheduleOpen, setConfirmRescheduleOpen] = useState(false);
 
   useEffect(() => {
+    if (!appointment) return;
+    sessionStorage.setItem(draftKey, JSON.stringify({ date, time, reason }));
+  }, [appointment, date, draftKey, reason, time]);
+
+  useEffect(() => {
     getAppointment(id)
       .then((item) => {
         setAppointment(item);
-        setReason(item.reason);
+        if (!restoredDraft) setReason(item.reason);
       })
       .catch((requestError) => setError(requestError.message))
       .finally(() => setLoading(false));
-  }, [id]);
+  }, [id, restoredDraft]);
 
   useEffect(() => {
     if (!appointment || !date) return undefined;
@@ -79,6 +113,7 @@ export default function RescheduleAppointmentPage() {
         startAt: `${date}T${time}:00`,
         reason: reason.trim(),
       });
+      sessionStorage.removeItem(draftKey);
       await Swal.fire({
         title: 'Cita reprogramada',
         text: 'Los cambios se guardaron correctamente.',
@@ -87,7 +122,7 @@ export default function RescheduleAppointmentPage() {
         confirmButtonColor: '#2563eb',
       });
       setConfirmRescheduleOpen(false);
-      navigate(`/paciente/cita/${appointment.id}`);
+      navigate(`/paciente/cita/${appointment.id}`, { state: { returnTo } });
     } catch (requestError) {
       setError(requestError.message);
       setConfirmRescheduleOpen(false);
@@ -121,7 +156,14 @@ export default function RescheduleAppointmentPage() {
   return (
     <main className="reschedule-appointment-page">
       <section className="reschedule-appointment-container">
-        <button type="button" className="back-reschedule-button" onClick={() => navigate(-1)}>
+        <button
+          type="button"
+          className="back-reschedule-button"
+          onClick={() => {
+            sessionStorage.removeItem(draftKey);
+            navigate(`/paciente/cita/${id}`, { state: { returnTo } });
+          }}
+        >
           ← Volver
         </button>
         <div className="reschedule-appointment-header">
@@ -205,7 +247,14 @@ export default function RescheduleAppointmentPage() {
           </div>
 
           <div className="reschedule-actions">
-            <button type="button" className="cancel-button" onClick={() => navigate(-1)}>
+            <button
+              type="button"
+              className="cancel-button"
+              onClick={() => {
+                sessionStorage.removeItem(draftKey);
+                navigate(`/paciente/cita/${id}`, { state: { returnTo } });
+              }}
+            >
               Cancelar
             </button>
             <button type="submit" className="save-button" disabled={saving}>

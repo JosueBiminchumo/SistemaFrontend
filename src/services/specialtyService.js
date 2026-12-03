@@ -24,7 +24,7 @@ export const deactivateSpecialty = async (id) => {
   await api.delete(`/specialties/${id}`);
 };
 
-export const updateSpecialtyStatus = async (id, active) => {
-  const { data } = await api.patch(`/admin/specialties/${id}/status`, { active });
+export const updateSpecialtyStatus = async (id, active, doctorIds = []) => {
+  const { data } = await api.patch(`/admin/specialties/${id}/status`, { active, doctorIds });
   return data;
 };

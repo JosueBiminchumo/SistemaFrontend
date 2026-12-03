@@ -44,20 +44,10 @@ public class SpecialtyService {
     public SpecialtyResponse create(CreateSpecialtyRequest request) {
         String name = request.name().trim();
         ensureNameAvailable(name, null);
-        if (request.doctorIds().stream().distinct().count() != request.doctorIds().size()) {
-            throw new ResourceConflictException("No repitas médicos al asignar la especialidad.");
-        }
-        List<Doctor> doctors = doctorRepository.findAllById(request.doctorIds());
-        if (doctors.size() != request.doctorIds().size()) {
-            throw new ResourceNotFoundException("No existe uno de los médicos seleccionados.");
-        }
-        if (doctors.stream().anyMatch(doctor -> !doctor.isActive() || !doctor.getUser().isActive())) {
-            throw new ResourceConflictException("Solo puedes asignar médicos activos a una especialidad nueva.");
-        }
+        List<Doctor> doctors = findActiveDoctors(request.doctorIds());
         Specialty specialty = specialtyRepository.saveAndFlush(
                 new Specialty(name, normalizeDescription(request.description())));
-        doctors.forEach(doctor -> doctor.addSpecialty(specialty));
-        doctorRepository.saveAllAndFlush(doctors);
+        assignDoctors(specialty, doctors);
         return SpecialtyResponse.from(specialty);
     }
 
@@ -67,6 +57,8 @@ public class SpecialtyService {
         String name = request.name().trim();
         ensureNameAvailable(name, id);
         specialty.update(name, normalizeDescription(request.description()));
+        List<Doctor> doctors = findActiveDoctorsOrEmpty(request.doctorIds());
+        assignDoctors(specialty, doctors);
         return SpecialtyResponse.from(specialtyRepository.saveAndFlush(specialty));
     }
 
@@ -77,9 +69,11 @@ public class SpecialtyService {
     }
 
     @Transactional
-    public SpecialtyResponse updateStatus(Long id, boolean active) {
+    public SpecialtyResponse updateStatus(Long id, boolean active, List<Long> doctorIds) {
         Specialty specialty = findById(id);
         if (active) {
+            List<Doctor> doctors = findActiveDoctorsOrEmpty(doctorIds);
+            assignDoctors(specialty, doctors);
             if (!doctorRepository.existsActiveDoctorForSpecialty(id)) {
                 throw new ResourceConflictException(
                         "Asigna al menos un médico activo antes de habilitar esta especialidad.");
@@ -89,6 +83,42 @@ public class SpecialtyService {
             specialty.deactivate();
         }
         return SpecialtyResponse.from(specialtyRepository.saveAndFlush(specialty));
+    }
+
+    private List<Doctor> findActiveDoctors(List<Long> doctorIds) {
+        if (doctorIds == null || doctorIds.isEmpty()) {
+            throw new ResourceConflictException("Asigna al menos un médico activo a la especialidad.");
+        }
+        List<Doctor> doctors = findActiveDoctorsOrEmpty(doctorIds);
+        if (doctors.size() != doctorIds.size()) {
+            throw new ResourceNotFoundException("No existe uno de los médicos seleccionados.");
+        }
+        return doctors;
+    }
+
+    private List<Doctor> findActiveDoctorsOrEmpty(List<Long> doctorIds) {
+        if (doctorIds == null || doctorIds.isEmpty()) {
+            return List.of();
+        }
+        if (doctorIds.stream().distinct().count() != doctorIds.size()) {
+            throw new ResourceConflictException("No repitas médicos al asignar la especialidad.");
+        }
+        List<Doctor> doctors = doctorRepository.findAllById(doctorIds);
+        if (doctors.size() != doctorIds.size()) {
+            throw new ResourceNotFoundException("No existe uno de los médicos seleccionados.");
+        }
+        if (doctors.stream().anyMatch(doctor -> !doctor.isActive() || !doctor.getUser().isActive())) {
+            throw new ResourceConflictException("Solo puedes asignar médicos activos a una especialidad.");
+        }
+        return doctors;
+    }
+
+    private void assignDoctors(Specialty specialty, List<Doctor> doctors) {
+        if (doctors.isEmpty()) {
+            return;
+        }
+        doctors.forEach(doctor -> doctor.addSpecialty(specialty));
+        doctorRepository.saveAllAndFlush(doctors);
     }
 
     private Specialty findById(Long id) {

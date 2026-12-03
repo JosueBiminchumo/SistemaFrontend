@@ -190,6 +190,7 @@ export default function PatientDashboard() {
               <div className="next-appt-actions">
                 <Link
                   to={`/paciente/cita/${nextAppointment.id}`}
+                  state={{ returnTo: '/paciente' }}
                   className="next-appt-detail"
                 >
                   Ver detalle
@@ -199,6 +200,7 @@ export default function PatientDashboard() {
                   nextAppointment.status !== 'atendida' && (
                     <Link
                       to={`/paciente/cita/${nextAppointment.id}/reprogramar`}
+                      state={{ returnTo: '/paciente' }}
                       className="next-appt-reschedule"
                     >
                       Reprogramar

@@ -73,6 +73,7 @@ export const getCurrentUser = async () => {
 export const logout = () => {
   localStorage.removeItem('token');
   localStorage.removeItem('mediturn_user');
+  sessionStorage.removeItem('mediturn_auth_return_to');
 };
 
 export const getToken = () => localStorage.getItem('token');

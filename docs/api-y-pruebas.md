@@ -44,10 +44,40 @@ Las respuestas de error usan el objeto `ApiError`:
 | `path` | Ruta solicitada. |
 | `details` | Errores por campo cuando falla la validación; vacío en otros casos. |
 
-Los códigos más comunes son `400` (entrada inválida), `401` (falta o falla la
-autenticación), `403` (sin permiso), `404` (recurso no encontrado) y `409`
-(conflicto de negocio o dato duplicado). El manejador global de excepciones del
-backend es la referencia para el detalle de cada ruta.
+El manejador global convierte errores conocidos en respuestas HTTP consistentes.
+El siguiente diagrama resume el tratamiento implementado; no representa un
+recuento histórico de incidencias.
+
+```mermaid
+flowchart TD
+    R[Solicitud HTTP] --> API[Procesamiento en seguridad y API]
+    API -- Entrada inválida --> E400[400 · datos o parámetros inválidos]
+    API -- Autenticación inválida --> E401[401 · autenticación requerida o inválida]
+    API -- Sin permiso --> E403[403 · acción no autorizada]
+    API -- Recurso inexistente --> E404[404 · recurso no encontrado]
+    API -- Método no soportado --> E405[405 · método HTTP no permitido]
+    API -- Conflicto de negocio --> E409[409 · horario ocupado o dato duplicado]
+    API -- Procesamiento correcto --> OK[Respuesta de éxito]
+    E400 --> DTO[Respuesta ApiError]
+    E401 --> DTO
+    E403 --> DTO
+    E404 --> DTO
+    E405 --> DTO
+    E409 --> DTO
+```
+
+| Código | Ejemplos gestionados | Respuesta implementada |
+| --- | --- | --- |
+| `400` | Validación de campos, cuerpo ilegible o parámetro inválido/faltante. | `message` y, para errores de campos, `details`. |
+| `401` | Credenciales inválidas o autenticación ausente/no válida. | Respuesta de autenticación con `ApiError`. |
+| `403` | Rol sin permiso para una operación o registro deshabilitado. | Mensaje de acceso denegado en `ApiError`. |
+| `404` | Médico, paciente u otro recurso solicitado inexistente. | Mensaje del recurso no encontrado en `ApiError`. |
+| `405` | Método HTTP no soportado por la ruta. | Mensaje de método no permitido en `ApiError`. |
+| `409` | Horario ocupado, transición de estado inválida o dato duplicado. | Mensaje de conflicto de negocio/datos en `ApiError`. |
+
+La implementación de referencia es `GlobalExceptionHandler`; los errores de
+autenticación y autorización de Spring Security también se serializan como
+`ApiError` mediante los handlers de seguridad.
 
 ## Pruebas y controles
 

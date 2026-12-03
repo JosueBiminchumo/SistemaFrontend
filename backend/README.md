@@ -111,9 +111,16 @@ agrega un catálogo sintético para demostración. Hibernate conserva
 entidades sin alterar el esquema. Las pruebas usan un esquema temporal H2 y no
 escriben en MySQL.
 
-El catálogo de demostración contiene dos médicos y sus horarios entre semana.
-Sus cuentas usan contraseñas aleatorias desconocidas y no son cuentas de acceso;
-registra un paciente real en la aplicación para probar una reserva.
+La migración de catálogo contiene dos médicos y sus horarios entre semana. Para
+llenar manualmente una base dedicada a demostración, ejecuta
+[`scripts/seed-demo-data.sql`](./scripts/seed-demo-data.sql) con MySQL 8 y la base
+`mediturno` seleccionada. El script agrega 2 administradores, 20 médicos (22
+contando los dos del catálogo), 100 pacientes, 500 citas históricas y 60 citas
+futuras; se puede ejecutar otra vez sin duplicar esos registros. Todas las
+identidades y datos son ficticios, usan el dominio `.invalid` y hashes de
+contraseña no utilizables para iniciar sesión. No lo ejecutes en producción ni
+en una base con datos reales. El script se ejecuta manualmente y no se aplica
+durante el arranque normal de la API.
 
 ## Crear una base local nueva
 

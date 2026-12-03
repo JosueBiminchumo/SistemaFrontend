@@ -2,20 +2,23 @@
 
 ## Objetivo general
 
-Centralizar la consulta de profesionales y la gestión de citas médicas para
-reducir cruces de horarios y facilitar el seguimiento de la atención.
+Centralizar en una sola plataforma la consulta de profesionales y la gestión
+organizada de citas médicas, con validación de horarios y seguimiento de la atención.
 
 ## Objetivos específicos
 
-- Separar las funciones de paciente, médico y administrador mediante autenticación
-  y autorización por rol.
-- Publicar médicos, especialidades y horarios disponibles para facilitar la búsqueda.
-- Permitir la reserva y gestión de citas, validando disponibilidad y evitando
-  reservas simultáneas para el mismo horario.
-- Proporcionar a médicos y administradores herramientas para gestionar agendas,
-  disponibilidad e indicadores.
-- Mantener persistencia y cambios de esquema versionados, con pruebas automatizadas
-  y documentación de la API.
+- Autenticar a pacientes, médicos y administradores según su rol.
+- Publicar el directorio de médicos y especialidades disponibles.
+- Consultar los horarios de atención de cada médico.
+- Reservar citas médicas.
+- Reprogramar citas médicas existentes.
+- Cancelar citas médicas existentes.
+- Validar la disponibilidad para evitar reservas simultáneas del mismo horario.
+- Permitir a los médicos gestionar sus agendas.
+- Permitir a los administradores gestionar la disponibilidad de médicos.
+- Proporcionar indicadores de citas a los administradores.
+- Versionar el esquema de datos mediante migraciones.
+- Verificar el comportamiento mediante pruebas automatizadas.
 
 ## Backlog de producto
 

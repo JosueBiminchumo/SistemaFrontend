@@ -9,7 +9,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.mediturno.backend.appointment.repository.AppointmentRepository;
+import com.mediturno.backend.doctor.repository.DoctorRepository;
+import com.mediturno.backend.doctor.repository.DoctorScheduleRepository;
 import com.mediturno.backend.patient.repository.PatientRepository;
+import com.mediturno.backend.specialty.repository.SpecialtyRepository;
 import com.mediturno.backend.user.domain.User;
 import com.mediturno.backend.user.domain.UserRole;
 import com.mediturno.backend.user.repository.UserRepository;
@@ -36,7 +40,19 @@ class SecurityAuthorizationIntegrationTest {
     private UserRepository userRepository;
 
     @Autowired
+    private AppointmentRepository appointmentRepository;
+
+    @Autowired
+    private DoctorScheduleRepository scheduleRepository;
+
+    @Autowired
+    private DoctorRepository doctorRepository;
+
+    @Autowired
     private PatientRepository patientRepository;
+
+    @Autowired
+    private SpecialtyRepository specialtyRepository;
 
     @Autowired
     private ObjectMapper objectMapper;
@@ -49,7 +65,11 @@ class SecurityAuthorizationIntegrationTest {
 
     @BeforeEach
     void clearUsers() {
+        appointmentRepository.deleteAll();
+        scheduleRepository.deleteAll();
+        doctorRepository.deleteAll();
         patientRepository.deleteAll();
+        specialtyRepository.deleteAll();
         userRepository.deleteAll();
     }
 

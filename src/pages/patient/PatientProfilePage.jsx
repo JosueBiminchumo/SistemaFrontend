@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Swal from 'sweetalert2';
+import ConfirmModal from '../../components/common/ConfirmModal';
 import { getPatientProfile, updatePatientProfile } from '../../services/patientService';
 import './PatientProfilePage.css';
 
@@ -10,6 +11,8 @@ export default function PatientProfilePage() {
   const [savedProfile, setSavedProfile] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
+  const [confirmSaveOpen, setConfirmSaveOpen] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -70,9 +73,14 @@ export default function PatientProfilePage() {
     }));
   };
 
-  const handleSubmit = async (event) => {
+  const handleSubmit = (event) => {
     event.preventDefault();
+    setConfirmSaveOpen(true);
+  };
 
+  const confirmSave = async () => {
+    if (isSaving) return;
+    setIsSaving(true);
     try {
       const profileToSave = await updatePatientProfile({
         documentNumber: profile.documentNumber.trim(),
@@ -82,6 +90,7 @@ export default function PatientProfilePage() {
 
       setProfile(profileToSave);
       setSavedProfile(profileToSave);
+      setConfirmSaveOpen(false);
 
       await Swal.fire({
         title: 'Perfil actualizado',
@@ -91,6 +100,7 @@ export default function PatientProfilePage() {
         confirmButtonColor: '#2563eb',
       });
     } catch (error) {
+      setConfirmSaveOpen(false);
       await Swal.fire({
         title: 'No se pudo actualizar el perfil',
         text: error.message || 'Inténtalo nuevamente.',
@@ -98,6 +108,8 @@ export default function PatientProfilePage() {
         confirmButtonText: 'Aceptar',
         confirmButtonColor: '#2563eb',
       });
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -231,6 +243,7 @@ export default function PatientProfilePage() {
               <button
                 type="submit"
                 className="save-profile-button"
+                disabled={isSaving}
               >
                 <svg
                   width="14"
@@ -259,6 +272,16 @@ export default function PatientProfilePage() {
           </form>
         </div>
       </section>
+      <ConfirmModal
+        open={confirmSaveOpen}
+        title="¿Guardar los cambios del perfil?"
+        message="Se actualizarán tus datos personales registrados en el sistema."
+        variant="save"
+        confirmLabel="Guardar cambios"
+        loading={isSaving}
+        onCancel={() => !isSaving && setConfirmSaveOpen(false)}
+        onConfirm={confirmSave}
+      />
     </main>
   );
 }

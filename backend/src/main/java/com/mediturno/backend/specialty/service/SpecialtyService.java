@@ -28,6 +28,13 @@ public class SpecialtyService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
+    public List<SpecialtyResponse> listAll() {
+        return specialtyRepository.findAllByOrderByNameAsc().stream()
+                .map(SpecialtyResponse::from)
+                .toList();
+    }
+
     @Transactional
     public SpecialtyResponse create(SpecialtyRequest request) {
         String name = request.name().trim();
@@ -49,6 +56,17 @@ public class SpecialtyService {
     public void deactivate(Long id) {
         Specialty specialty = findById(id);
         specialty.deactivate();
+    }
+
+    @Transactional
+    public SpecialtyResponse updateStatus(Long id, boolean active) {
+        Specialty specialty = findById(id);
+        if (active) {
+            specialty.activate();
+        } else {
+            specialty.deactivate();
+        }
+        return SpecialtyResponse.from(specialtyRepository.saveAndFlush(specialty));
     }
 
     private Specialty findById(Long id) {

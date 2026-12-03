@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
+import ConfirmModal from '../../components/common/ConfirmModal';
 import { getAppointment, updateAppointmentStatus } from '../../services/appointmentService';
 import DoctorLayout from './DoctorLayout';
 import './DoctorAppointmentDetailPage.css';
@@ -24,6 +25,8 @@ export default function DoctorAppointmentDetailPage() {
   const [feedback, setFeedback] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [pendingStatus, setPendingStatus] = useState(null);
+  const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
     getAppointment(id)
@@ -32,14 +35,24 @@ export default function DoctorAppointmentDetailPage() {
       .finally(() => setLoading(false));
   }, [id]);
 
-  const handleStatusChange = async (newStatus) => {
+  const handleStatusChange = (newStatus) => {
     setError('');
+    setPendingStatus(newStatus);
+  };
+
+  const confirmStatusChange = async () => {
+    if (!pendingStatus || isSaving || !appointment) return;
+    setIsSaving(true);
     try {
-      const updated = await updateAppointmentStatus(appointment.id, newStatus);
+      const updated = await updateAppointmentStatus(appointment.id, pendingStatus);
       setAppointment(updated);
       setFeedback(`Estado actualizado a ${statusLabels[updated.status] ?? updated.status}.`);
+      setPendingStatus(null);
     } catch (requestError) {
       setError(requestError.message);
+      setPendingStatus(null);
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -93,6 +106,7 @@ export default function DoctorAppointmentDetailPage() {
                     key={option}
                     type="button"
                     className={`btn-status btn-status--${option.toLowerCase()}`}
+                    disabled={isSaving}
                     onClick={() => handleStatusChange(option)}
                   >
                     Marcar como {statusLabels[option]}
@@ -103,6 +117,16 @@ export default function DoctorAppointmentDetailPage() {
           </>
         ) : null}
       </div>
+      <ConfirmModal
+        open={Boolean(pendingStatus)}
+        title={`¿Marcar cita como ${statusLabels[pendingStatus] || ''}?`}
+        message={<>El estado de la cita de <strong>{appointment?.patientName}</strong> cambiará a {statusLabels[pendingStatus] || ''}.</>}
+        variant={pendingStatus === 'CANCELLED' ? 'danger' : 'save'}
+        confirmLabel={`Marcar como ${statusLabels[pendingStatus] || ''}`}
+        loading={isSaving}
+        onCancel={() => !isSaving && setPendingStatus(null)}
+        onConfirm={confirmStatusChange}
+      />
     </DoctorLayout>
   );
 }

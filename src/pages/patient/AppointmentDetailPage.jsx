@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import Swal from 'sweetalert2';
+import ConfirmModal from '../../components/common/ConfirmModal';
 import { cancelAppointment, getAppointment } from '../../services/appointmentService';
 import './AppointmentDetailPage.css';
 
@@ -17,6 +18,8 @@ export default function AppointmentDetailPage() {
   const [appointment, setAppointment] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  const [isCancelling, setIsCancelling] = useState(false);
 
   useEffect(() => {
     getAppointment(id)
@@ -25,24 +28,14 @@ export default function AppointmentDetailPage() {
       .finally(() => setLoading(false));
   }, [id]);
 
-  const handleCancel = async () => {
-    const result = await Swal.fire({
-      title: '¿Cancelar esta cita?',
-      text: 'La cita pasará al estado «Cancelada».',
-      icon: 'question',
-      showCancelButton: true,
-      confirmButtonText: 'Cancelar cita',
-      cancelButtonText: 'Volver',
-      reverseButtons: true,
-      confirmButtonColor: '#2563eb',
-      cancelButtonColor: '#e2e8f0',
-      customClass: { cancelButton: 'swal-cancel-button' },
-    });
+  const handleCancel = () => setConfirmCancel(true);
 
-    if (!result.isConfirmed) return;
-
+  const confirmCancellation = async () => {
+    if (!appointment || isCancelling) return;
+    setIsCancelling(true);
     try {
       setAppointment(await cancelAppointment(appointment.id));
+      setConfirmCancel(false);
       await Swal.fire({
         title: 'Cita cancelada',
         text: 'Tu cita ha sido cancelada correctamente.',
@@ -53,6 +46,9 @@ export default function AppointmentDetailPage() {
       navigate('/paciente/mis-citas');
     } catch (requestError) {
       setError(requestError.message);
+      setConfirmCancel(false);
+    } finally {
+      setIsCancelling(false);
     }
   };
 
@@ -74,6 +70,16 @@ export default function AppointmentDetailPage() {
             </div>
           </div>
         </section>
+        <ConfirmModal
+          open={confirmCancel}
+          title="¿Cancelar esta cita?"
+          message={<>La cita con <strong>{appointment.doctorName}</strong> pasará al estado «Cancelada». Su historial se conservará.</>}
+          variant="danger"
+          confirmLabel="Cancelar cita"
+          loading={isCancelling}
+          onCancel={() => !isCancelling && setConfirmCancel(false)}
+          onConfirm={confirmCancellation}
+        />
       </main>
     );
   }

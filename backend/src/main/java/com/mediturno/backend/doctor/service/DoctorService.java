@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.Clock;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -17,12 +18,19 @@ import com.mediturno.backend.common.exception.ResourceConflictException;
 import com.mediturno.backend.common.exception.ResourceNotFoundException;
 import com.mediturno.backend.doctor.domain.Doctor;
 import com.mediturno.backend.doctor.domain.DoctorSchedule;
+import com.mediturno.backend.doctor.dto.AvailableDoctorUserResponse;
+import com.mediturno.backend.doctor.dto.DoctorRequest;
 import com.mediturno.backend.doctor.dto.DoctorResponse;
 import com.mediturno.backend.doctor.dto.DoctorScheduleEntryResponse;
 import com.mediturno.backend.doctor.dto.DoctorScheduleResponse;
 import com.mediturno.backend.doctor.dto.DoctorScheduleUpdateRequest;
 import com.mediturno.backend.doctor.repository.DoctorRepository;
 import com.mediturno.backend.doctor.repository.DoctorScheduleRepository;
+import com.mediturno.backend.specialty.domain.Specialty;
+import com.mediturno.backend.specialty.repository.SpecialtyRepository;
+import com.mediturno.backend.user.domain.User;
+import com.mediturno.backend.user.domain.UserRole;
+import com.mediturno.backend.user.repository.UserRepository;
 
 @Service
 public class DoctorService {
@@ -30,25 +38,32 @@ public class DoctorService {
     private final DoctorRepository doctorRepository;
     private final DoctorScheduleRepository scheduleRepository;
     private final AppointmentRepository appointmentRepository;
+    private final SpecialtyRepository specialtyRepository;
+    private final UserRepository userRepository;
     private final Clock clock;
 
     public DoctorService(
             DoctorRepository doctorRepository,
             DoctorScheduleRepository scheduleRepository,
             AppointmentRepository appointmentRepository,
+            SpecialtyRepository specialtyRepository,
+            UserRepository userRepository,
             Clock clock) {
         this.doctorRepository = doctorRepository;
         this.scheduleRepository = scheduleRepository;
         this.appointmentRepository = appointmentRepository;
+        this.specialtyRepository = specialtyRepository;
+        this.userRepository = userRepository;
         this.clock = clock;
     }
 
     @Transactional(readOnly = true)
     public List<DoctorResponse> list(Long specialtyId) {
         List<Doctor> doctors = specialtyId == null
-                ? doctorRepository.findAllByActiveTrueOrderByUserLastNameAscUserFirstNameAsc()
-                : doctorRepository.findAllByActiveTrueAndSpecialtyIdOrderByUserLastNameAscUserFirstNameAsc(
-                        specialtyId);
+                ? doctorRepository.findAllByActiveTrueAndSpecialtyActiveTrueOrderByUserLastNameAscUserFirstNameAsc()
+                : doctorRepository
+                        .findAllByActiveTrueAndSpecialtyActiveTrueAndSpecialtyIdOrderByUserLastNameAscUserFirstNameAsc(
+                                specialtyId);
         return doctors.stream().map(DoctorResponse::from).toList();
     }
 
@@ -57,6 +72,38 @@ public class DoctorService {
         return doctorRepository.findAllByOrderByUserLastNameAscUserFirstNameAsc().stream()
                 .map(DoctorResponse::from)
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<AvailableDoctorUserResponse> listAvailableDoctorUsers(Long currentDoctorId) {
+        Set<Long> linkedUserIds = new HashSet<>(doctorRepository.findLinkedUserIds());
+        if (currentDoctorId != null) {
+            Doctor currentDoctor = doctorRepository.findById(currentDoctorId)
+                    .orElseThrow(() -> new ResourceNotFoundException("No existe el médico solicitado."));
+            linkedUserIds.remove(currentDoctor.getUser().getId());
+        }
+        return userRepository.findAllByRoleAndActiveTrueOrderByLastNameAscFirstNameAsc(UserRole.DOCTOR).stream()
+                .filter(user -> !linkedUserIds.contains(user.getId()))
+                .map(AvailableDoctorUserResponse::from)
+                .toList();
+    }
+
+    @Transactional
+    public DoctorResponse create(DoctorRequest request) {
+        User user = findAvailableDoctorUser(request.userId(), null);
+        Specialty specialty = findActiveSpecialty(request.specialtyId(), null);
+        Doctor doctor = Doctor.create(user, specialty, request.licenseNumber().trim(), normalizeBiography(request.biography()));
+        return DoctorResponse.from(doctorRepository.saveAndFlush(doctor));
+    }
+
+    @Transactional
+    public DoctorResponse update(Long id, DoctorRequest request) {
+        Doctor doctor = doctorRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("No existe el médico solicitado."));
+        User user = findAvailableDoctorUser(request.userId(), id);
+        Specialty specialty = findActiveSpecialty(request.specialtyId(), id);
+        doctor.update(user, specialty, request.licenseNumber().trim(), normalizeBiography(request.biography()));
+        return DoctorResponse.from(doctorRepository.saveAndFlush(doctor));
     }
 
     @Transactional
@@ -159,5 +206,35 @@ public class DoctorService {
     private Doctor findActiveDoctor(Long id) {
         return doctorRepository.findByIdAndActiveTrue(id)
                 .orElseThrow(() -> new ResourceNotFoundException("No existe el médico solicitado."));
+    }
+
+    private User findAvailableDoctorUser(Long userId, Long currentDoctorId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("No existe la cuenta seleccionada."));
+        if (user.getRole() != UserRole.DOCTOR || !user.isActive()) {
+            throw new ResourceConflictException("Debes seleccionar una cuenta DOCTOR activa.");
+        }
+        Doctor linkedDoctor = doctorRepository.findByUserId(userId).orElse(null);
+        if (linkedDoctor != null && !linkedDoctor.getId().equals(currentDoctorId)) {
+            throw new ResourceConflictException("La cuenta seleccionada ya está vinculada a otro médico.");
+        }
+        return user;
+    }
+
+    private Specialty findActiveSpecialty(Long specialtyId, Long currentDoctorId) {
+        Specialty specialty = specialtyRepository.findById(specialtyId)
+                .orElseThrow(() -> new ResourceNotFoundException("No existe la especialidad solicitada."));
+        boolean unchangedSpecialty = currentDoctorId != null
+                && doctorRepository.findById(currentDoctorId)
+                        .map(doctor -> doctor.getSpecialty().getId().equals(specialtyId))
+                        .orElse(false);
+        if (!specialty.isActive() && !unchangedSpecialty) {
+            throw new ResourceConflictException("Debes seleccionar una especialidad activa.");
+        }
+        return specialty;
+    }
+
+    private String normalizeBiography(String biography) {
+        return biography == null || biography.isBlank() ? null : biography.trim();
     }
 }

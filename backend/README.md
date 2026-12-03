@@ -41,11 +41,16 @@ mvn test
 - `GET /api/v1/auth/me`: devuelve los datos de la cuenta autenticada.
 - `GET /api/v1/patients/me`: devuelve el perfil del paciente autenticado.
 - `PUT /api/v1/patients/me`: actualiza DNI, fecha de nacimiento y teléfono.
-- `GET /api/v1/specialties`: devuelve el catálogo activo; `POST`, `PUT /{id}` y `DELETE /{id}` son exclusivos de ADMIN. El borrado es lógico.
+- `GET /api/v1/specialties`: devuelve el catálogo activo; `POST`, `PUT /{id}` y `DELETE /{id}` son exclusivos de ADMIN. El borrado anterior es lógico; para cambiar el estado usa el endpoint reversible de administración.
 - `GET /api/v1/doctors`, `GET /api/v1/doctors/{id}` y `GET /api/v1/doctors/{id}/schedule?date=YYYY-MM-DD`: catálogo, detalle y horarios disponibles.
 - `GET /api/v1/doctors/me/schedule` y `PUT /api/v1/doctors/me/schedule`: consulta y reemplaza los horarios recurrentes del médico autenticado.
 - `GET /api/v1/admin/doctors`: listado completo de médicos, exclusivo de ADMIN.
+- `GET /api/v1/admin/doctors/available-users`: lista cuentas DOCTOR activas sin perfil médico; acepta `excludeDoctorId` para incluir la cuenta asociada al perfil que se está editando.
+- `POST /api/v1/admin/doctors` y `PUT /api/v1/admin/doctors/{id}`: crea o actualiza un perfil médico con `userId`, `specialtyId`, `licenseNumber` y `biography`. La cuenta debe estar previamente registrada con rol DOCTOR, activa y no vinculada a otro médico; la especialidad debe estar activa. Editar conserva el ID del perfil y las citas asociadas.
 - `PATCH /api/v1/admin/doctors/{id}/status` con `{"active":true}` o `{"active":false}`: cambia la disponibilidad, exclusivo de ADMIN. Responde `409` si se intenta inhabilitar a un médico con citas pendientes o confirmadas que aún no hayan finalizado.
+- `GET /api/v1/admin/specialties`: lista todas las especialidades, incluidas las inactivas.
+- `PATCH /api/v1/admin/specialties/{id}/status` con `{"active":true}` o `{"active":false}`: reactiva o deshabilita una especialidad sin borrar sus relaciones ni historial.
+- `GET /api/v1/admin/patients` y `GET /api/v1/admin/users`: directorios de pacientes y cuentas para ADMIN; las respuestas no incluyen contraseñas ni hashes.
 - `POST /api/v1/appointments`, `GET /api/v1/appointments`, `GET /{id}`, `PUT /{id}` y `PATCH /{id}/cancel`: reserva y gestión de citas con alcance según rol.
 - `PATCH /api/v1/appointments/{id}/status`: transición de estado exclusiva del médico asignado o ADMIN (`PENDING` → `CONFIRMED` → `COMPLETED`, o cancelación).
 - `GET /api/v1/statistics/dashboard?from=YYYY-MM-DD&to=YYYY-MM-DD` y `GET /api/v1/statistics/appointments?groupBy=day|status|specialty&from=...&to=...`: indicadores exclusivos de ADMIN.

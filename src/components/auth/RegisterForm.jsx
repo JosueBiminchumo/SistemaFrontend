@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import ConfirmModal from '../common/ConfirmModal';
 
 const initialValues = {
   firstName: '',
@@ -21,6 +22,7 @@ export default function RegisterForm({ onRegister }) {
   const [errors, setErrors] = useState({});
   const [success, setSuccess] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [pendingPatient, setPendingPatient] = useState(null);
 
   const handleChange = (event) => {
     const { name, type, checked, value } = event.target;
@@ -100,16 +102,23 @@ export default function RegisterForm({ onRegister }) {
       password: values.password,
     };
 
+    setPendingPatient(patient);
+  };
+
+  const confirmRegistration = async () => {
+    if (!pendingPatient || isSubmitting) return;
     setIsSubmitting(true);
     try {
-      await onRegister(patient);
+      await onRegister(pendingPatient);
       setValues(initialValues);
       setSuccess('Registro realizado correctamente. Ya puedes iniciar sesión.');
+      setPendingPatient(null);
     } catch (error) {
       setErrors((current) => ({
         ...current,
         form: error.message || 'No se pudo completar el registro.',
       }));
+      setPendingPatient(null);
     } finally {
       setIsSubmitting(false);
     }
@@ -275,11 +284,21 @@ export default function RegisterForm({ onRegister }) {
 
       <button
         className="button button--primary button--full"
-        disabled={isSubmitting}
+        disabled={isSubmitting || Boolean(pendingPatient)}
         type="submit"
       >
         {isSubmitting ? 'Creando cuenta...' : 'Crear cuenta'}
       </button>
+      <ConfirmModal
+        open={Boolean(pendingPatient)}
+        title="¿Crear esta cuenta?"
+        message={pendingPatient && <>Se registrará la cuenta de paciente para <strong>{pendingPatient.firstName} {pendingPatient.lastName}</strong> ({pendingPatient.email}).</>}
+        variant="create"
+        confirmLabel="Crear cuenta"
+        loading={isSubmitting}
+        onCancel={() => !isSubmitting && setPendingPatient(null)}
+        onConfirm={confirmRegistration}
+      />
     </form>
   );
 }

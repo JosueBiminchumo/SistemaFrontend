@@ -2,6 +2,7 @@ package com.mediturno.backend.doctor.repository;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.List;
 
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -15,13 +16,19 @@ public interface DoctorRepository extends JpaRepository<Doctor, Long> {
 
     List<Doctor> findAllByOrderByUserLastNameAscUserFirstNameAsc();
 
-    List<Doctor> findAllByActiveTrueOrderByUserLastNameAscUserFirstNameAsc();
+    List<Doctor> findAllByActiveTrueAndSpecialtyActiveTrueOrderByUserLastNameAscUserFirstNameAsc();
 
-    List<Doctor> findAllByActiveTrueAndSpecialtyIdOrderByUserLastNameAscUserFirstNameAsc(Long specialtyId);
+    List<Doctor> findAllByActiveTrueAndSpecialtyActiveTrueAndSpecialtyIdOrderByUserLastNameAscUserFirstNameAsc(
+            Long specialtyId);
 
     Optional<Doctor> findByIdAndActiveTrue(Long id);
 
     Optional<Doctor> findByUserEmail(String email);
+
+    Optional<Doctor> findByUserId(Long userId);
+
+    @Query("select d.user.id from Doctor d")
+    List<Long> findLinkedUserIds();
 
     long countByActiveTrue();
 

@@ -48,6 +48,10 @@ public class Specialty {
         active = false;
     }
 
+    public void activate() {
+        active = true;
+    }
+
     @PrePersist
     void setCreatedAt() {
         if (createdAt == null) {

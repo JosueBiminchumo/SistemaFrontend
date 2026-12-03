@@ -13,12 +13,13 @@ import {
   X,
 } from 'lucide-react';
 
+import ConfirmModal from '../../components/common/ConfirmModal';
 import './SpecialtiesManagementPage.css';
 import {
   createSpecialty,
-  deactivateSpecialty,
-  listSpecialties,
+  listSpecialtiesForAdmin,
   updateSpecialty,
+  updateSpecialtyStatus,
 } from '../../services/specialtyService';
 
 const specialtyIcons = {
@@ -45,10 +46,13 @@ export default function SpecialtiesManagementPage() {
   const [form, setForm] = useState(emptyForm);
   const [error, setError] = useState('');
   const [loadError, setLoadError] = useState('');
+  const [actionError, setActionError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [pendingAction, setPendingAction] = useState(null);
 
   useEffect(() => {
-    listSpecialties()
+    listSpecialtiesForAdmin()
       .then((items) => setSpecialties(items.map((item) => ({
         ...item,
         description: item.description ?? '',
@@ -105,7 +109,7 @@ export default function SpecialtiesManagementPage() {
     }));
   };
 
-  const handleSubmit = async (event) => {
+  const handleSubmit = (event) => {
     event.preventDefault();
 
     const name = form.name.trim();
@@ -127,32 +131,58 @@ export default function SpecialtiesManagementPage() {
       return;
     }
 
+    setPendingAction({
+      type: 'save',
+      specialty: selectedSpecialty,
+      values: { name, description },
+    });
+  };
+
+  const confirmPendingAction = async () => {
+    if (!pendingAction || isSaving) return;
+    setIsSaving(true);
+    setActionError('');
+
     try {
-      const specialty = selectedSpecialty
-        ? await updateSpecialty(selectedSpecialty.id, { name, description })
-        : await createSpecialty({ name, description });
+      if (pendingAction.type === 'status') {
+        const { specialty } = pendingAction;
+        const updated = await updateSpecialtyStatus(specialty.id, !specialty.active);
+        setSpecialties((current) => current.map((item) => item.id === updated.id
+          ? { ...item, ...updated, description: updated.description ?? '' }
+          : item));
+        setPendingAction(null);
+        return;
+      }
+
+      const { specialty: selected, values } = pendingAction;
+      const specialty = selected
+        ? await updateSpecialty(selected.id, values)
+        : await createSpecialty(values);
       const savedSpecialty = {
         ...specialty,
         description: specialty.description ?? '',
-        icon: selectedSpecialty?.icon ?? 'stethoscope',
+        icon: selected?.icon ?? 'stethoscope',
       };
-      setSpecialties((currentSpecialties) => selectedSpecialty
+      setSpecialties((currentSpecialties) => selected
         ? currentSpecialties.map((item) => item.id === savedSpecialty.id ? savedSpecialty : item)
         : [...currentSpecialties, savedSpecialty]);
       closeModal();
+      setPendingAction(null);
     } catch (requestError) {
-      setError(requestError.message);
+      if (pendingAction.type === 'status') {
+        setActionError(requestError.message);
+      } else {
+        setError(requestError.message);
+      }
+      setPendingAction(null);
+    } finally {
+      setIsSaving(false);
     }
   };
 
-  const toggleStatus = async (specialtyId) => {
-    try {
-      await deactivateSpecialty(specialtyId);
-      setSpecialties((currentSpecialties) =>
-        currentSpecialties.filter((specialty) => specialty.id !== specialtyId));
-    } catch (requestError) {
-      setLoadError(requestError.message);
-    }
+  const requestStatusChange = (specialty) => {
+    setActionError('');
+    setPendingAction({ type: 'status', specialty });
   };
 
   return (
@@ -175,6 +205,7 @@ export default function SpecialtiesManagementPage() {
       </header>
 
       {loadError && <p role="alert" className="specialties-page__empty">{loadError}</p>}
+      {actionError && <p role="alert" className="specialty-action-error">{actionError}</p>}
 
       <label className="specialties-page__search">
         <Stethoscope size={18} />
@@ -240,20 +271,21 @@ export default function SpecialtiesManagementPage() {
 
                   <button
                     type="button"
-                    className="specialty-card__toggle"
-                    onClick={() => toggleStatus(specialty.id)}
+                    className={`specialty-card__toggle ${specialty.active ? '' : 'specialty-card__toggle--enable'}`}
+                    onClick={() => requestStatusChange(specialty)}
+                    disabled={isSaving}
                     aria-label={
                       specialty.active
-                        ? `Desactivar ${specialty.name}`
+                        ? `Deshabilitar ${specialty.name}`
                         : `Activar ${specialty.name}`
                     }
                     title={
                       specialty.active
-                        ? 'Desactivar especialidad'
-                        : 'Activar especialidad'
+                        ? 'Deshabilitar especialidad'
+                        : 'Habilitar especialidad'
                     }
                   >
-                    {specialty.active ? '×' : '✓'}
+                    {specialty.active ? 'Deshabilitar' : 'Habilitar'}
                   </button>
                 </div>
               </article>
@@ -333,14 +365,37 @@ export default function SpecialtiesManagementPage() {
                 <button
                   type="submit"
                   className="specialty-modal__save"
+                  disabled={isSaving}
                 >
-                  Guardar
+                  {selectedSpecialty ? 'Guardar cambios' : 'Agregar especialidad'}
                 </button>
               </footer>
             </form>
           </section>
         </div>
       )}
+      <ConfirmModal
+        open={Boolean(pendingAction)}
+        title={pendingAction?.type === 'status'
+          ? pendingAction.specialty.active ? '¿Deshabilitar especialidad?' : '¿Habilitar especialidad?'
+          : selectedSpecialty ? '¿Guardar los cambios?' : '¿Agregar especialidad?'}
+        message={pendingAction?.type === 'status'
+          ? <><strong>{pendingAction.specialty.name}</strong> {pendingAction.specialty.active
+            ? 'dejará de estar disponible para nuevas consultas. Su historial y relación con médicos se conservarán.'
+            : 'volverá a estar disponible y se conservará su historial y relación con médicos.'}</>
+          : selectedSpecialty
+            ? 'Se actualizarán los datos de esta especialidad.'
+            : 'La especialidad se agregará al catálogo del sistema.'}
+        variant={pendingAction?.type === 'status'
+          ? pendingAction.specialty.active ? 'danger' : 'enable'
+          : selectedSpecialty ? 'save' : 'create'}
+        confirmLabel={pendingAction?.type === 'status'
+          ? pendingAction.specialty.active ? 'Deshabilitar' : 'Habilitar'
+          : selectedSpecialty ? 'Guardar cambios' : 'Agregar'}
+        loading={isSaving}
+        onCancel={() => !isSaving && setPendingAction(null)}
+        onConfirm={confirmPendingAction}
+      />
     </main>
   );
 }

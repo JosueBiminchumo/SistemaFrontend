@@ -23,8 +23,6 @@ export default function ScheduleForm({ onAdd, onCancel }) {
     }
 
     onAdd({ day, startTime, endTime, slotMinutes: Number(slotMinutes) });
-    setStartTime('');
-    setEndTime('');
   };
 
   return (

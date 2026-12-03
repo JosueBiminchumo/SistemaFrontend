@@ -26,6 +26,23 @@ export const listDoctorsForAdmin = async () => {
   return data;
 };
 
+export const listAvailableDoctorUsers = async (excludeDoctorId) => {
+  const { data } = await api.get('/admin/doctors/available-users', {
+    params: excludeDoctorId ? { excludeDoctorId } : undefined,
+  });
+  return data;
+};
+
+export const createDoctor = async (doctor) => {
+  const { data } = await api.post('/admin/doctors', doctor);
+  return data;
+};
+
+export const updateDoctor = async (id, doctor) => {
+  const { data } = await api.put(`/admin/doctors/${id}`, doctor);
+  return data;
+};
+
 export const updateDoctorStatus = async (id, active) => {
   const { data } = await api.patch(`/admin/doctors/${id}/status`, { active });
   return data;

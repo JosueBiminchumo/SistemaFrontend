@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Swal from 'sweetalert2';
+import ConfirmModal from '../../components/common/ConfirmModal';
 import { createAppointment } from '../../services/appointmentService';
 import { getDoctorSchedule, listDoctors } from '../../services/doctorService';
 import { listSpecialties } from '../../services/specialtyService';
@@ -41,6 +42,7 @@ export default function BookAppointmentPage() {
   const [isLoadingTimes, setIsLoadingTimes] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [availabilityRefresh, setAvailabilityRefresh] = useState(0);
+  const [confirmBookingOpen, setConfirmBookingOpen] = useState(false);
 
   const specialty = specialties.find((item) => item.id === selectedSpecialty);
   const doctor = doctors.find((item) => item.id === selectedDoctor);
@@ -239,7 +241,7 @@ export default function BookAppointmentPage() {
     setCurrentStep((step) => step - 1);
   };
 
-  const handleSubmit = async () => {
+  const handleSubmit = () => {
     if (!doctor || !availableTimes.includes(selectedTime)) {
       setError('El horario seleccionado ya no está disponible. Elige otro.');
       setCurrentStep(3);
@@ -248,6 +250,11 @@ export default function BookAppointmentPage() {
       return;
     }
 
+    setConfirmBookingOpen(true);
+  };
+
+  const confirmBooking = async () => {
+    if (isSubmitting || !doctor) return;
     setIsSubmitting(true);
     setError('');
     try {
@@ -264,8 +271,10 @@ export default function BookAppointmentPage() {
         confirmButtonText: 'Ver mis citas',
         confirmButtonColor: '#2563eb',
       });
+      setConfirmBookingOpen(false);
       navigate('/paciente/mis-citas');
     } catch (requestError) {
+      setConfirmBookingOpen(false);
       const message =
         requestError?.message || 'No se pudo reservar la cita. Intenta nuevamente.';
       setError(message);
@@ -653,6 +662,16 @@ export default function BookAppointmentPage() {
           )}
         </div>
       </div>
+      <ConfirmModal
+        open={confirmBookingOpen}
+        title="¿Confirmar reserva de cita?"
+        message={<>Se reservará una cita con <strong>{doctorName}</strong> el {selectedDate} a las {selectedTime}. La cita quedará sujeta a la disponibilidad final del médico.</>}
+        variant="create"
+        confirmLabel="Reservar cita"
+        loading={isSubmitting}
+        onCancel={() => !isSubmitting && setConfirmBookingOpen(false)}
+        onConfirm={confirmBooking}
+      />
     </main>
   );
 }

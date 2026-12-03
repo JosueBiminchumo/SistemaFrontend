@@ -19,13 +19,24 @@ Todas las rutas usan el prefijo `/api/v1`. Para rutas protegidas, envía
 | `GET /doctors/me/schedule`, `PUT /doctors/me/schedule` | Médico o administrador | Consulta o reemplaza la agenda recurrente propia. |
 | `GET /specialties` | Público | Lista especialidades activas. |
 | `POST /specialties`, `PUT /specialties/{id}`, `DELETE /specialties/{id}` | Administrador | Crea, actualiza o desactiva una especialidad. |
-| `GET /admin/doctors`, `PATCH /admin/doctors/{id}/status` | Administrador | Consulta médicos y modifica su disponibilidad. |
+| `GET /admin/specialties` | Administrador | Lista especialidades activas e inactivas. |
+| `PATCH /admin/specialties/{id}/status` con `{"active":true|false}` | Administrador | Habilita o deshabilita sin borrar el historial ni sus relaciones. |
+| `GET /admin/doctors`, `GET /admin/doctors/available-users` | Administrador | Consulta perfiles médicos y cuentas DOCTOR activas aún no vinculadas. |
+| `POST /admin/doctors`, `PUT /admin/doctors/{id}` | Administrador | Crea o actualiza perfiles vinculados a una cuenta DOCTOR existente y una especialidad. |
+| `PATCH /admin/doctors/{id}/status` | Administrador | Modifica la disponibilidad del médico. |
+| `GET /admin/patients`, `GET /admin/users` | Administrador | Consulta los directorios administrativos de pacientes y cuentas. |
 | `GET /patients/me`, `PUT /patients/me` | Paciente o administrador | Consulta o actualiza el perfil del paciente autenticado. |
 | `GET /appointments`, `GET /appointments/{id}` | JWT; alcance según rol y propiedad | Consulta citas accesibles para el usuario. |
 | `POST /appointments`, `PUT /appointments/{id}`, `PATCH /appointments/{id}/cancel` | JWT; reglas de rol y propiedad | Reserva, reprograma o cancela una cita. |
 | `PATCH /appointments/{id}/status` | Médico asignado o administrador | Cambia el estado permitido de una cita. |
 | `GET /statistics/dashboard?from=...&to=...` | Administrador | Obtiene indicadores del periodo. |
 | `GET /statistics/appointments?groupBy=...&from=...&to=...` | Administrador | Agrupa citas por día (`day`), estado (`status`) o especialidad (`specialty`). |
+
+El endpoint público de especialidades solo muestra las activas; los médicos cuyo
+perfil apunta a una especialidad inactiva se ocultan del catálogo público hasta
+que esta se habilite. Las cuentas elegibles para crear un perfil médico deben
+existir con rol `DOCTOR`, estar activas y no estar vinculadas a otro perfil. No se
+devuelve el hash de contraseña en los directorios de usuarios.
 
 Las fechas de cita usan fecha/hora ISO local en `America/Lima`; MySQL las guarda
 como `DATETIME`, sin desplazamiento horario. El backend obtiene el paciente desde
@@ -85,7 +96,8 @@ Las pruebas del backend usan H2 en memoria y cubren validación, autenticación 
 permisos por rol, registro, reglas de citas y disponibilidad de médicos. Entre
 las pruebas de integración están `AuthApiIntegrationTest`,
 `SecurityAuthorizationIntegrationTest`, `ClinicalApiIntegrationTest` y
-`DoctorStatusIntegrationTest`. `SecurityAuthorizationIntegrationTest` verifica
+`DoctorStatusIntegrationTest` y `AdminManagementIntegrationTest`.
+`SecurityAuthorizationIntegrationTest` verifica
 además que OpenAPI no marque rutas públicas como protegidas y sí describa rutas
 que requieren JWT.
 

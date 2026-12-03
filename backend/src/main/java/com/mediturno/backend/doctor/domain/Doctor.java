@@ -44,6 +44,23 @@ public class Doctor {
     protected Doctor() {
     }
 
+    public static Doctor create(User user, Specialty specialty, String licenseNumber, String biography) {
+        Doctor doctor = new Doctor();
+        doctor.user = user;
+        doctor.specialty = specialty;
+        doctor.licenseNumber = licenseNumber;
+        doctor.biography = biography;
+        doctor.active = true;
+        return doctor;
+    }
+
+    public void update(User user, Specialty specialty, String licenseNumber, String biography) {
+        this.user = user;
+        this.specialty = specialty;
+        this.licenseNumber = licenseNumber;
+        this.biography = biography;
+    }
+
     public void changeStatus(boolean active) {
         this.active = active;
     }

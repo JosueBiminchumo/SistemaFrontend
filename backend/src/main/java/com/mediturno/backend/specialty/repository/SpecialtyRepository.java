@@ -10,6 +10,8 @@ public interface SpecialtyRepository extends JpaRepository<Specialty, Long> {
 
     List<Specialty> findAllByActiveTrueOrderByNameAsc();
 
+    List<Specialty> findAllByOrderByNameAsc();
+
     boolean existsByNameIgnoreCase(String name);
 
     boolean existsByNameIgnoreCaseAndIdNot(String name, Long id);

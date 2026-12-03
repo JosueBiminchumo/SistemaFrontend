@@ -15,8 +15,10 @@ import AdminDashboard from './pages/admin/AdminDashboard';
 import AppointmentsManagementPage from './pages/admin/AppointmentsManagementPage';
 import AdminProfilePage from './pages/admin/AdminProfilePage';
 import DoctorsManagementPage from './pages/admin/DoctorsManagementPage';
+import PatientsManagementPage from './pages/admin/PatientsManagementPage';
 import SpecialtiesManagementPage from './pages/admin/SpecialtiesManagementPage';
 import StatisticsPage from './pages/admin/StatisticsPage';
+import UsersManagementPage from './pages/admin/UsersManagementPage';
 
 import AppointmentDetailPage from './pages/patient/AppointmentDetailPage';
 import BookAppointmentPage from './pages/patient/BookAppointmentPage';
@@ -149,6 +151,8 @@ function ApplicationRoutes() {
           <Route index element={<Navigate to="dashboard" replace />} />
           <Route path="dashboard" element={<AdminDashboard />} />
           <Route path="medicos" element={<DoctorsManagementPage />} />
+          <Route path="pacientes" element={<PatientsManagementPage />} />
+          <Route path="usuarios" element={<UsersManagementPage />} />
           <Route path="especialidades" element={<SpecialtiesManagementPage />} />
           <Route path="citas" element={<AppointmentsManagementPage />} />
           <Route path="estadisticas" element={<StatisticsPage />} />

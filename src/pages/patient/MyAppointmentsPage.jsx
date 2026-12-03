@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Swal from 'sweetalert2';
 import AppointmentCard from '../../components/appointments/AppointmentCard';
+import ConfirmModal from '../../components/common/ConfirmModal';
 import './MyAppointmentsPage.css';
 import { cancelAppointment, listAppointments } from '../../services/appointmentService';
 
@@ -11,6 +12,8 @@ export default function MyAppointmentsPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [appointmentToCancel, setAppointmentToCancel] = useState(null);
+  const [isCancelling, setIsCancelling] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -27,39 +30,30 @@ export default function MyAppointmentsPage() {
   }, []);
 
   const handleCancel = (id) => {
-    Swal.fire({
-      title: '¿Estás seguro de que deseas cancelar esta cita?',
-      text: 'Esta acción no se puede deshacer.',
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonText: 'Confirmar',
-      cancelButtonText: 'Cancelar',
-      reverseButtons: true,
-      confirmButtonColor: '#2563eb',
-      cancelButtonColor: '#e2e8f0',
-      customClass: {
-        cancelButton: 'swal-cancel-button',
-      },
-    }).then(async (result) => {
-      if (!result.isConfirmed) {
-        return;
-      }
+    setAppointmentToCancel(appointments.find((appointment) => appointment.id === id) || null);
+  };
 
-      try {
-        await cancelAppointment(id);
-        setAppointments((currentAppointments) => currentAppointments.map((appointment) =>
-          appointment.id === id ? { ...appointment, status: 'cancelled' } : appointment));
-        Swal.fire({
-          title: 'Cita cancelada',
-          text: 'Tu cita ha sido cancelada correctamente.',
-          icon: 'success',
-          confirmButtonText: 'Aceptar',
-          confirmButtonColor: '#2563eb',
-        });
-      } catch (requestError) {
-        setError(requestError.message);
-      }
-    });
+  const confirmCancellation = async () => {
+    if (!appointmentToCancel || isCancelling) return;
+    setIsCancelling(true);
+    try {
+      await cancelAppointment(appointmentToCancel.id);
+      setAppointments((currentAppointments) => currentAppointments.map((appointment) =>
+        appointment.id === appointmentToCancel.id ? { ...appointment, status: 'cancelled' } : appointment));
+      setAppointmentToCancel(null);
+      await Swal.fire({
+        title: 'Cita cancelada',
+        text: 'Tu cita ha sido cancelada correctamente.',
+        icon: 'success',
+        confirmButtonText: 'Aceptar',
+        confirmButtonColor: '#2563eb',
+      });
+    } catch (requestError) {
+      setError(requestError.message);
+      setAppointmentToCancel(null);
+    } finally {
+      setIsCancelling(false);
+    }
   };
 
   const filteredAppointments = appointments.filter((appointment) => {
@@ -201,6 +195,16 @@ export default function MyAppointmentsPage() {
           </div>
         ) : null}
       </section>
+      <ConfirmModal
+        open={Boolean(appointmentToCancel)}
+        title="¿Cancelar cita?"
+        message={appointmentToCancel && <>La cita con <strong>{appointmentToCancel.doctor}</strong> del {appointmentToCancel.date} pasará al estado cancelada. Su historial se conservará.</>}
+        variant="danger"
+        confirmLabel="Cancelar cita"
+        loading={isCancelling}
+        onCancel={() => !isCancelling && setAppointmentToCancel(null)}
+        onConfirm={confirmCancellation}
+      />
     </main>
   );
 }

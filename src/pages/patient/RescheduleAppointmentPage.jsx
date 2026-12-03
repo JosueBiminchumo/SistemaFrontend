@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import Swal from 'sweetalert2';
+import ConfirmModal from '../../components/common/ConfirmModal';
 import {
   getAppointment,
   rescheduleAppointment,
@@ -24,6 +25,7 @@ export default function RescheduleAppointmentPage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [confirmRescheduleOpen, setConfirmRescheduleOpen] = useState(false);
 
   useEffect(() => {
     getAppointment(id)
@@ -56,27 +58,18 @@ export default function RescheduleAppointmentPage() {
     };
   }, [appointment, date]);
 
-  const handleSubmit = async (event) => {
+  const handleSubmit = (event) => {
     event.preventDefault();
     if (!appointment || !availableTimes.includes(time)) {
       setError('Selecciona un horario disponible para esa fecha.');
       return;
     }
 
-    const confirmation = await Swal.fire({
-      title: '¿Guardar cambios?',
-      text: 'La fecha y el horario serán actualizados en tu cuenta.',
-      icon: 'question',
-      showCancelButton: true,
-      confirmButtonText: 'Guardar cambios',
-      cancelButtonText: 'Volver',
-      reverseButtons: true,
-      confirmButtonColor: '#2563eb',
-      cancelButtonColor: '#e2e8f0',
-      customClass: { cancelButton: 'swal-cancel-button' },
-    });
-    if (!confirmation.isConfirmed) return;
+    setConfirmRescheduleOpen(true);
+  };
 
+  const confirmReschedule = async () => {
+    if (!appointment || saving) return;
     setSaving(true);
     setError('');
     try {
@@ -92,9 +85,11 @@ export default function RescheduleAppointmentPage() {
         confirmButtonText: 'Ver cita',
         confirmButtonColor: '#2563eb',
       });
+      setConfirmRescheduleOpen(false);
       navigate(`/paciente/cita/${appointment.id}`);
     } catch (requestError) {
       setError(requestError.message);
+      setConfirmRescheduleOpen(false);
       await Swal.fire({
         title: 'No se pudo reprogramar',
         text: requestError.message,
@@ -218,6 +213,16 @@ export default function RescheduleAppointmentPage() {
           </div>
         </form>
       </section>
+      <ConfirmModal
+        open={confirmRescheduleOpen}
+        title="¿Guardar los cambios?"
+        message={<>La cita con <strong>{appointment.doctorName}</strong> se actualizará al {date} a las {time}.</>}
+        variant="save"
+        confirmLabel="Guardar cambios"
+        loading={saving}
+        onCancel={() => !saving && setConfirmRescheduleOpen(false)}
+        onConfirm={confirmReschedule}
+      />
     </main>
   );
 }

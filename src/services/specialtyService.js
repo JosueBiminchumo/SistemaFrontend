@@ -5,6 +5,11 @@ export const listSpecialties = async () => {
   return data;
 };
 
+export const listSpecialtiesForAdmin = async () => {
+  const { data } = await api.get('/admin/specialties');
+  return data;
+};
+
 export const createSpecialty = async (specialty) => {
   const { data } = await api.post('/specialties', specialty);
   return data;
@@ -17,4 +22,9 @@ export const updateSpecialty = async (id, specialty) => {
 
 export const deactivateSpecialty = async (id) => {
   await api.delete(`/specialties/${id}`);
+};
+
+export const updateSpecialtyStatus = async (id, active) => {
+  const { data } = await api.patch(`/admin/specialties/${id}/status`, { active });
+  return data;
 };

@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 
 import AppointmentTable from '../../components/appointments/AppointmentTable';
+import ConfirmModal from '../../components/common/ConfirmModal';
 import './AppointmentsManagementPage.css';
 import { cancelAppointment, listAppointments } from '../../services/appointmentService';
 
@@ -27,6 +28,7 @@ export default function AppointmentsManagementPage() {
   const [appointmentToCancel, setAppointmentToCancel] = useState(null);
   const [loadError, setLoadError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
+  const [isCancelling, setIsCancelling] = useState(false);
 
   useEffect(() => {
     listAppointments()
@@ -66,10 +68,9 @@ export default function AppointmentsManagementPage() {
   }, [appointments, search, statusFilter]);
 
   const confirmCancellation = async () => {
-    if (!appointmentToCancel) {
-      return;
-    }
+    if (!appointmentToCancel || isCancelling) return;
 
+    setIsCancelling(true);
     try {
       await cancelAppointment(appointmentToCancel.id);
       setAppointments((currentAppointments) =>
@@ -82,6 +83,9 @@ export default function AppointmentsManagementPage() {
       setAppointmentToCancel(null);
     } catch (requestError) {
       setLoadError(requestError.message);
+      setAppointmentToCancel(null);
+    } finally {
+      setIsCancelling(false);
     }
   };
 
@@ -245,47 +249,16 @@ export default function AppointmentsManagementPage() {
         </div>
       )}
 
-      {appointmentToCancel && (
-        <div
-          className="appointment-modal"
-          role="presentation"
-          onMouseDown={() => setAppointmentToCancel(null)}
-        >
-          <section
-            className="appointment-confirmation"
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby="cancel-appointment-title"
-            onMouseDown={(event) => event.stopPropagation()}
-          >
-            <h2 id="cancel-appointment-title">Cancelar cita</h2>
-
-            <p>
-              ¿Deseas cancelar la cita de{' '}
-              <strong>{appointmentToCancel.patient}</strong> con{' '}
-              <strong>{appointmentToCancel.doctor}</strong>?
-            </p>
-
-            <div className="appointment-confirmation__actions">
-              <button
-                type="button"
-                className="appointment-confirmation__back"
-                onClick={() => setAppointmentToCancel(null)}
-              >
-                Volver
-              </button>
-
-              <button
-                type="button"
-                className="appointment-confirmation__confirm"
-                onClick={confirmCancellation}
-              >
-                Cancelar cita
-              </button>
-            </div>
-          </section>
-        </div>
-      )}
+      <ConfirmModal
+        open={Boolean(appointmentToCancel)}
+        title="¿Cancelar cita?"
+        message={appointmentToCancel && <>¿Deseas cancelar la cita de <strong>{appointmentToCancel.patient}</strong> con <strong>{appointmentToCancel.doctor}</strong>? El registro y su historial se conservarán.</>}
+        variant="danger"
+        confirmLabel="Cancelar cita"
+        loading={isCancelling}
+        onCancel={() => !isCancelling && setAppointmentToCancel(null)}
+        onConfirm={confirmCancellation}
+      />
     </main>
   );
 }

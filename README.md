@@ -29,6 +29,20 @@ El servicio Java/Spring Boot está en [`backend/`](./backend/README.md). Allí s
 documentan los requisitos locales, las variables de entorno y las rutas iniciales
 de autenticación.
 
+## Desarrollo del frontend
+
+El frontend usa el proxy de Vite para enviar las solicitudes `/api` al backend.
+Por defecto, el destino es `http://localhost:8080`. Si ejecutas el frontend
+localmente y la API está desplegada en Railway, crea `.env.local` en la raíz y
+configura `API_PROXY_TARGET` con el dominio **público** del servicio backend
+(por ejemplo, `https://<dominio-publico-del-backend>`). No agregues `/api/v1` al
+destino. Reinicia Vite después de cambiar esta variable.
+
+La URL privada de Railway solo es accesible entre servicios desplegados en
+Railway; no sirve como destino desde tu computadora. El servicio backend también
+debe tener `CORS_ALLOWED_ORIGINS` configurado para el origen del frontend cuando
+se acceda directamente desde el navegador.
+
 ## Objetivos y calidad
 
 El objetivo del proyecto es centralizar la consulta de profesionales y la gestión

@@ -29,7 +29,8 @@ export default function DoctorsPage() {
     return doctors.filter((doctor) => {
       const name = `${doctor.firstName} ${doctor.lastName}`.toLowerCase();
       return name.includes(normalizedSearch)
-        && (!specialty || doctor.specialty === specialty);
+        && (!specialty || doctor.specialties?.some((item) => item.name === specialty)
+          || doctor.specialty === specialty);
     });
   }, [doctors, search, specialty]);
 

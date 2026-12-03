@@ -57,6 +57,7 @@ class DoctorStatusIntegrationTest {
     private User patientUser;
     private long doctorId;
     private long inactiveDoctorId;
+    private long specialtyId;
     private LocalDate appointmentDate;
     private String adminToken;
     private String doctorToken;
@@ -80,6 +81,7 @@ class DoctorStatusIntegrationTest {
                         + "values (?, ?, ?, ?, current_timestamp, current_timestamp)",
                 patientUser.getId(), "87654321", LocalDate.of(1990, 1, 1), "999999999");
         Specialty specialty = specialtyRepository.saveAndFlush(new Specialty("Cardiología", "Corazón"));
+        specialtyId = specialty.getId();
         doctorId = insertDoctor(doctor, specialty.getId(), "CMP-STATUS-1", true);
         inactiveDoctorId = insertDoctor(inactiveDoctor, specialty.getId(), "CMP-STATUS-2", false);
         appointmentDate = LocalDate.now(clock).plusDays(2);
@@ -217,7 +219,11 @@ class DoctorStatusIntegrationTest {
     private Appointment saveAppointment(AppointmentStatus status, LocalDateTime start) {
         Appointment booking = new Appointment(
                 patientRepository.findById(patientUser.getId()).orElseThrow(),
-                doctorRepository.findById(doctorId).orElseThrow(), start, start.plusMinutes(30), "Control");
+                doctorRepository.findById(doctorId).orElseThrow(),
+                specialtyRepository.findById(specialtyId).orElseThrow(),
+                start,
+                start.plusMinutes(30),
+                "Control");
         if (status == AppointmentStatus.CANCELLED) {
             booking.cancel();
         } else if (status == AppointmentStatus.CONFIRMED || status == AppointmentStatus.COMPLETED) {
@@ -236,9 +242,14 @@ class DoctorStatusIntegrationTest {
 
     private long insertDoctor(User user, long specialtyId, String license, boolean active) {
         jdbcTemplate.update(
-                "insert into doctors (user_id, specialty_id, license_number, biography, active) values (?, ?, ?, ?, ?)",
-                user.getId(), specialtyId, license, "Especialista", active);
-        return doctorRepository.findByUserEmail(user.getUsername()).orElseThrow().getId();
+                "insert into doctors (user_id, license_number, biography, active) values (?, ?, ?, ?)",
+                user.getId(), license, "Especialista", active);
+        long doctorId = jdbcTemplate.queryForObject(
+                "select id from doctors where user_id = ?", Long.class, user.getId());
+        jdbcTemplate.update(
+                "insert into doctor_specialties (doctor_id, specialty_id) values (?, ?)",
+                doctorId, specialtyId);
+        return doctorId;
     }
 
     private User saveUser(String email, UserRole role) {

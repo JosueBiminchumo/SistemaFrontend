@@ -27,7 +27,8 @@ const SearchDoctorsPage = () => {
   const filteredDoctors = useMemo(() => doctors.filter((doctor) => {
     const name = `${doctor.firstName} ${doctor.lastName}`.toLowerCase();
     const matchName = name.includes(filters.name.trim().toLowerCase());
-    const matchSpecialty = !filters.specialty || doctor.specialty === filters.specialty;
+    const matchSpecialty = !filters.specialty || doctor.specialties?.some((item) => item.name === filters.specialty)
+      || doctor.specialty === filters.specialty;
     return matchName && matchSpecialty;
   }), [doctors, filters]);
 

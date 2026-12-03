@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 
 import com.mediturno.backend.doctor.domain.Doctor;
 import com.mediturno.backend.patient.domain.Patient;
+import com.mediturno.backend.specialty.domain.Specialty;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -37,6 +38,10 @@ public class Appointment {
     @JoinColumn(name = "doctor_id", nullable = false)
     private Doctor doctor;
 
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "specialty_id", nullable = false)
+    private Specialty specialty;
+
     @Column(name = "start_at", nullable = false)
     private LocalDateTime startAt;
 
@@ -66,9 +71,16 @@ public class Appointment {
     protected Appointment() {
     }
 
-    public Appointment(Patient patient, Doctor doctor, LocalDateTime startAt, LocalDateTime endAt, String reason) {
+    public Appointment(
+            Patient patient,
+            Doctor doctor,
+            Specialty specialty,
+            LocalDateTime startAt,
+            LocalDateTime endAt,
+            String reason) {
         this.patient = patient;
         this.doctor = doctor;
+        this.specialty = specialty;
         this.startAt = startAt;
         this.endAt = endAt;
         this.reason = reason;
@@ -76,8 +88,10 @@ public class Appointment {
         this.activeSlotKey = slotKey(doctor.getId(), startAt);
     }
 
-    public void reschedule(Doctor doctor, LocalDateTime startAt, LocalDateTime endAt, String reason) {
+    public void reschedule(
+            Doctor doctor, Specialty specialty, LocalDateTime startAt, LocalDateTime endAt, String reason) {
         this.doctor = doctor;
+        this.specialty = specialty;
         this.startAt = startAt;
         this.endAt = endAt;
         this.reason = reason;
@@ -124,6 +138,10 @@ public class Appointment {
 
     public Doctor getDoctor() {
         return doctor;
+    }
+
+    public Specialty getSpecialty() {
+        return specialty;
     }
 
     public LocalDateTime getStartAt() {

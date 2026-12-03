@@ -86,10 +86,12 @@ class ClinicalApiIntegrationTest {
         Specialty specialty = specialtyRepository.save(new Specialty("Cardiología", "Corazón"));
         specialtyId = specialty.getId();
         jdbcTemplate.update(
-                "insert into doctors (user_id, specialty_id, license_number, biography, active) "
-                        + "values (?, ?, ?, ?, ?)",
-                doctorUser.getId(), specialty.getId(), "CMP-12345", "Especialista", true);
+                "insert into doctors (user_id, license_number, biography, active) values (?, ?, ?, ?)",
+                doctorUser.getId(), "CMP-12345", "Especialista", true);
         doctorId = doctorRepository.findByUserEmail(doctorUser.getUsername()).orElseThrow().getId();
+        jdbcTemplate.update(
+                "insert into doctor_specialties (doctor_id, specialty_id) values (?, ?)",
+                doctorId, specialty.getId());
         appointmentDate = LocalDate.now().plusDays(2);
         jdbcTemplate.update(
                 "insert into doctor_schedules (doctor_id, day_of_week, start_time, end_time, slot_minutes, active) "
@@ -231,8 +233,8 @@ class ClinicalApiIntegrationTest {
                         .header("Authorization", bearer(adminToken))
                         .contentType("application/json")
                         .content("""
-                                {"name":"Neurología","description":"Sistema nervioso"}
-                                """))
+                                {"name":"Neurología","description":"Sistema nervioso","doctorIds":[%d]}
+                                """.formatted(doctorId)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.active").value(true));
 
@@ -251,6 +253,51 @@ class ClinicalApiIntegrationTest {
         mockMvc.perform(get("/api/v1/specialties"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.name == 'Neurología')]").doesNotExist());
+    }
+
+    @Test
+    void appointmentStoresTheSelectedSpecialtyForAMultiSpecialtyDoctor() throws Exception {
+        Specialty secondSpecialty = specialtyRepository.saveAndFlush(new Specialty("Neurología", "Sistema nervioso"));
+        jdbcTemplate.update(
+                "insert into doctor_specialties (doctor_id, specialty_id) values (?, ?)",
+                doctorId, secondSpecialty.getId());
+
+        mockMvc.perform(post("/api/v1/appointments")
+                        .header("Authorization", bearer(patientToken))
+                        .contentType("application/json")
+                        .content("{\"doctorId\":" + doctorId
+                                + ",\"startAt\":\"" + appointmentDate.atTime(9, 0)
+                                + "\",\"reason\":\"Consulta neurológica\"}"))
+                .andExpect(status().isConflict());
+
+        mockMvc.perform(post("/api/v1/appointments")
+                        .header("Authorization", bearer(patientToken))
+                        .contentType("application/json")
+                        .content("{\"doctorId\":" + doctorId + ",\"specialtyId\":" + secondSpecialty.getId()
+                                + ",\"startAt\":\"" + appointmentDate.atTime(9, 0)
+                                + "\",\"reason\":\"Consulta neurológica\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.specialty").value("Neurología"))
+                .andExpect(jsonPath("$.specialtyId").value(secondSpecialty.getId()));
+
+        jdbcTemplate.update(
+                "delete from doctor_specialties where doctor_id = ? and specialty_id = ?",
+                doctorId, secondSpecialty.getId());
+
+        mockMvc.perform(get("/api/v1/appointments")
+                        .header("Authorization", bearer(patientToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].specialty").value("Neurología"))
+                .andExpect(jsonPath("$[0].specialtyId").value(secondSpecialty.getId()));
+
+        mockMvc.perform(get("/api/v1/statistics/appointments")
+                        .header("Authorization", bearer(adminToken))
+                        .param("groupBy", "specialty")
+                        .param("from", appointmentDate.toString())
+                        .param("to", appointmentDate.toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.values[0].label").value("Neurología"))
+                .andExpect(jsonPath("$.values[0].value").value(1));
     }
 
     private User saveUser(String email, UserRole role) {

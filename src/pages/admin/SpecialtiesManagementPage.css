@@ -340,6 +340,47 @@
   box-shadow: 0 0 0 3px rgb(37 99 235 / 10%);
 }
 
+.specialty-doctor-assignment {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid #d0d5dd;
+  border-radius: 10px;
+}
+
+.specialty-doctor-assignment legend {
+  padding: 0 4px;
+  color: #27272a;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.specialty-doctor-assignment legend span {
+  color: #ef4444;
+}
+
+.specialty-doctor-assignment p {
+  margin: 0;
+  color: #667085;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.specialty-modal__body .specialty-doctor-assignment label {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  color: #344054;
+  font-size: 12px;
+}
+
+.specialty-modal__body .specialty-doctor-assignment input {
+  width: auto;
+  margin: 2px 0 0;
+  padding: 0;
+}
+
 .specialty-modal__error {
   margin: 0;
   color: #dc2626;

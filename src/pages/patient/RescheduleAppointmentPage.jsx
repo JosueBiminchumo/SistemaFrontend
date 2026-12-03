@@ -75,6 +75,7 @@ export default function RescheduleAppointmentPage() {
     try {
       await rescheduleAppointment(appointment.id, {
         doctorId: appointment.doctorId,
+        specialtyId: appointment.specialtyId,
         startAt: `${date}T${time}:00`,
         reason: reason.trim(),
       });

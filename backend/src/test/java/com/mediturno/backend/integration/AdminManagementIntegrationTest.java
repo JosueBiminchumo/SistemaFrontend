@@ -27,6 +27,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -44,6 +45,7 @@ class AdminManagementIntegrationTest {
     @Autowired private AppointmentRepository appointmentRepository;
     @Autowired private JwtService jwtService;
     @Autowired private JdbcTemplate jdbcTemplate;
+    @Autowired private PasswordEncoder passwordEncoder;
 
     private User admin;
     private User patient;
@@ -95,8 +97,10 @@ class AdminManagementIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.active").value(true));
 
-        assertThat(doctorRepository.findById(assignedDoctor.getId()).orElseThrow().getSpecialty().getId())
-                .isEqualTo(inactiveSpecialty.getId());
+        assertThat(jdbcTemplate.queryForObject(
+                "select count(*) from doctor_specialties where doctor_id = ? and specialty_id = ?",
+                Integer.class, assignedDoctor.getId(), inactiveSpecialty.getId()))
+                .isEqualTo(1);
         mockMvc.perform(get("/api/v1/specialties"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2));
@@ -142,6 +146,77 @@ class AdminManagementIntegrationTest {
     }
 
     @Test
+    void adminCanCreateDoctorAccountAndPasswordWithSeveralSpecialties() throws Exception {
+        Specialty secondSpecialty = specialtyRepository.saveAndFlush(new Specialty("Neurología", "Sistema nervioso"));
+
+        mockMvc.perform(post("/api/v1/admin/doctors/onboard")
+                        .header("Authorization", bearer(adminToken))
+                        .contentType("application/json")
+                        .content("{\"firstName\":\"Elena\",\"lastName\":\"Médica\","
+                                + "\"email\":\"elena@management.test\",\"password\":\"clave-segura-123\","
+                                + "\"specialtyIds\":[" + activeSpecialty.getId() + "," + secondSpecialty.getId() + "],"
+                                + "\"licenseNumber\":\"CMP-NEW\",\"biography\":\"Especialista\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.specialties.length()").value(2))
+                .andExpect(jsonPath("$.password").doesNotExist());
+
+        User createdUser = userRepository.findByEmail("elena@management.test").orElseThrow();
+        assertThat(createdUser.getRole()).isEqualTo(UserRole.DOCTOR);
+        assertThat(passwordEncoder.matches("clave-segura-123", createdUser.getPasswordHash())).isTrue();
+        assertThat(doctorRepository.findByUserId(createdUser.getId())).isPresent();
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType("application/json")
+                        .content("{\"email\":\"elena@management.test\",\"password\":\"clave-segura-123\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.role").value("DOCTOR"));
+    }
+
+    @Test
+    void doctorOwnProfileShowsAllAdminAssignedSpecialtiesIncludingInactiveOnes() throws Exception {
+        Specialty inactiveSpecialty = specialtyRepository.saveAndFlush(new Specialty("Neurología", "Sistema nervioso"));
+        inactiveSpecialty.deactivate();
+        specialtyRepository.saveAndFlush(inactiveSpecialty);
+        jdbcTemplate.update(
+                "insert into doctor_specialties (doctor_id, specialty_id) values (?, ?)",
+                doctor.getId(), inactiveSpecialty.getId());
+        String doctorToken = jwtService.generateToken(linkedDoctor);
+
+        mockMvc.perform(get("/api/v1/doctors/me/profile")
+                        .header("Authorization", bearer(doctorToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.specialties.length()").value(2))
+                .andExpect(jsonPath("$.specialties[?(@.name == 'Neurología')].active").value(false));
+
+        mockMvc.perform(get("/api/v1/doctors/me/profile")
+                        .header("Authorization", bearer(patientToken)))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/api/v1/doctors/me/profile"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void newSpecialtyRequiresAnActiveDoctorAndAddsItWithoutReplacingExistingSpecialties() throws Exception {
+        mockMvc.perform(post("/api/v1/specialties")
+                        .header("Authorization", bearer(adminToken))
+                        .contentType("application/json")
+                        .content("{\"name\":\"Neurología\",\"description\":\"Sistema nervioso\"}"))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(post("/api/v1/specialties")
+                        .header("Authorization", bearer(adminToken))
+                        .contentType("application/json")
+                        .content("{\"name\":\"Neurología\",\"description\":\"Sistema nervioso\","
+                                + "\"doctorIds\":[" + doctor.getId() + "]}"))
+                .andExpect(status().isCreated());
+
+        assertThat(jdbcTemplate.queryForObject(
+                "select count(*) from doctor_specialties where doctor_id = ?",
+                Integer.class, doctor.getId()))
+                .isEqualTo(2);
+    }
+
+    @Test
     void editingDoctorKeepsProfileIdAndAdminDirectoriesAreProtected() throws Exception {
         mockMvc.perform(put("/api/v1/admin/doctors/{id}", doctor.getId())
                         .header("Authorization", bearer(adminToken))
@@ -181,9 +256,13 @@ class AdminManagementIntegrationTest {
 
     private Doctor insertDoctor(User user, Specialty specialty, String license) {
         jdbcTemplate.update(
-                "insert into doctors (user_id, specialty_id, license_number, biography, active) "
-                        + "values (?, ?, ?, ?, true)",
-                user.getId(), specialty.getId(), license, "Especialista");
+                "insert into doctors (user_id, license_number, biography, active) values (?, ?, ?, true)",
+                user.getId(), license, "Especialista");
+        long doctorId = jdbcTemplate.queryForObject(
+                "select id from doctors where user_id = ?", Long.class, user.getId());
+        jdbcTemplate.update(
+                "insert into doctor_specialties (doctor_id, specialty_id) values (?, ?)",
+                doctorId, specialty.getId());
         return doctorRepository.findByUserEmail(user.getEmail()).orElseThrow();
     }
 

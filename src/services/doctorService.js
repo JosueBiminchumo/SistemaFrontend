@@ -2,15 +2,8 @@ import api from './api';
 
 export async function getMyProfile() {
   try {
-    const [{ data: user }, { data: doctors }] = await Promise.all([
-      api.get('/auth/me'),
-      api.get('/doctors'),
-    ]);
-    const doctor = doctors.find((item) => item.userId === user.id);
-    if (!doctor) {
-      throw new Error('No se encontró un perfil médico activo para este usuario.');
-    }
-    return doctor;
+    const { data } = await api.get('/doctors/me/profile');
+    return data;
   } catch (error) {
     throw new Error(error.message || 'No se pudo cargar el perfil médico.', { cause: error });
   }
@@ -35,6 +28,11 @@ export const listAvailableDoctorUsers = async (excludeDoctorId) => {
 
 export const createDoctor = async (doctor) => {
   const { data } = await api.post('/admin/doctors', doctor);
+  return data;
+};
+
+export const onboardDoctor = async (doctor) => {
+  const { data } = await api.post('/admin/doctors/onboard', doctor);
   return data;
 };
 

@@ -18,7 +18,7 @@ export default function DoctorProfilePage() {
         }
         setProfile({
           name: `${doctor.firstName} ${doctor.lastName}`,
-          specialty: doctor.specialty,
+          specialties: doctor.specialties,
           email: user.email,
           biography: doctor.biography,
           licenseNumber: doctor.licenseNumber,
@@ -51,7 +51,17 @@ export default function DoctorProfilePage() {
             <div className="doctor-profile__body">
               <div className="doctor-profile__avatar">{initials}</div>
               <h2 className="doctor-profile__name">{profile.name}</h2>
-              <span className="doctor-profile__badge">{profile.specialty}</span>
+              <div className="doctor-profile__specialties" aria-label="Especialidades asignadas">
+                {profile.specialties.map((specialty) => (
+                  <span
+                    className={`doctor-profile__badge ${specialty.active ? '' : 'doctor-profile__badge--inactive'}`}
+                    key={specialty.id}
+                    title={specialty.active ? 'Activa para nuevas citas' : 'Inactiva para nuevas citas'}
+                  >
+                    {specialty.name}{specialty.active ? '' : ' · Inactiva'}
+                  </span>
+                ))}
+              </div>
               <div className="doctor-profile__details">
                 <div className="detail-item">
                   <span className="detail-item__icon">✉</span>

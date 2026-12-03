@@ -6,20 +6,24 @@ import java.time.LocalTime;
 import java.time.Clock;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import com.mediturno.backend.appointment.domain.Appointment;
 import com.mediturno.backend.appointment.domain.AppointmentStatus;
 import com.mediturno.backend.appointment.repository.AppointmentRepository;
 import com.mediturno.backend.common.exception.ResourceConflictException;
 import com.mediturno.backend.common.exception.ResourceNotFoundException;
+import com.mediturno.backend.auth.exception.EmailAlreadyRegisteredException;
 import com.mediturno.backend.doctor.domain.Doctor;
 import com.mediturno.backend.doctor.domain.DoctorSchedule;
 import com.mediturno.backend.doctor.dto.AvailableDoctorUserResponse;
 import com.mediturno.backend.doctor.dto.DoctorRequest;
+import com.mediturno.backend.doctor.dto.DoctorOnboardingRequest;
 import com.mediturno.backend.doctor.dto.DoctorResponse;
 import com.mediturno.backend.doctor.dto.DoctorScheduleEntryResponse;
 import com.mediturno.backend.doctor.dto.DoctorScheduleResponse;
@@ -40,6 +44,7 @@ public class DoctorService {
     private final AppointmentRepository appointmentRepository;
     private final SpecialtyRepository specialtyRepository;
     private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
     private final Clock clock;
 
     public DoctorService(
@@ -48,23 +53,23 @@ public class DoctorService {
             AppointmentRepository appointmentRepository,
             SpecialtyRepository specialtyRepository,
             UserRepository userRepository,
+            PasswordEncoder passwordEncoder,
             Clock clock) {
         this.doctorRepository = doctorRepository;
         this.scheduleRepository = scheduleRepository;
         this.appointmentRepository = appointmentRepository;
         this.specialtyRepository = specialtyRepository;
         this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
         this.clock = clock;
     }
 
     @Transactional(readOnly = true)
     public List<DoctorResponse> list(Long specialtyId) {
         List<Doctor> doctors = specialtyId == null
-                ? doctorRepository.findAllByActiveTrueAndSpecialtyActiveTrueOrderByUserLastNameAscUserFirstNameAsc()
-                : doctorRepository
-                        .findAllByActiveTrueAndSpecialtyActiveTrueAndSpecialtyIdOrderByUserLastNameAscUserFirstNameAsc(
-                                specialtyId);
-        return doctors.stream().map(DoctorResponse::from).toList();
+                ? doctorRepository.findAllActiveWithActiveSpecialties()
+                : doctorRepository.findAllActiveWithSpecialty(specialtyId);
+        return doctors.stream().map(DoctorResponse::publicView).toList();
     }
 
     @Transactional(readOnly = true)
@@ -91,8 +96,33 @@ public class DoctorService {
     @Transactional
     public DoctorResponse create(DoctorRequest request) {
         User user = findAvailableDoctorUser(request.userId(), null);
-        Specialty specialty = findActiveSpecialty(request.specialtyId(), null);
-        Doctor doctor = Doctor.create(user, specialty, request.licenseNumber().trim(), normalizeBiography(request.biography()));
+        List<Specialty> specialties = findActiveSpecialties(request.selectedSpecialtyIds(), null);
+        Doctor doctor = Doctor.create(
+                user, specialties, request.licenseNumber().trim(), normalizeBiography(request.biography()));
+        return DoctorResponse.from(doctorRepository.saveAndFlush(doctor));
+    }
+
+    @Transactional
+    public DoctorResponse onboard(DoctorOnboardingRequest request) {
+        List<Specialty> specialties = findActiveSpecialties(request.specialtyIds(), null);
+        String email = request.email().trim().toLowerCase(Locale.ROOT);
+        if (userRepository.existsByEmail(email)) {
+            throw new EmailAlreadyRegisteredException();
+        }
+
+        User user = User.create(
+                request.firstName().trim(),
+                request.lastName().trim(),
+                email,
+                passwordEncoder.encode(request.password()),
+                UserRole.DOCTOR,
+                true);
+        User savedUser = userRepository.saveAndFlush(user);
+        Doctor doctor = Doctor.create(
+                savedUser,
+                specialties,
+                request.licenseNumber().trim(),
+                normalizeBiography(request.biography()));
         return DoctorResponse.from(doctorRepository.saveAndFlush(doctor));
     }
 
@@ -101,8 +131,8 @@ public class DoctorService {
         Doctor doctor = doctorRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("No existe el médico solicitado."));
         User user = findAvailableDoctorUser(request.userId(), id);
-        Specialty specialty = findActiveSpecialty(request.specialtyId(), id);
-        doctor.update(user, specialty, request.licenseNumber().trim(), normalizeBiography(request.biography()));
+        List<Specialty> specialties = findActiveSpecialties(request.selectedSpecialtyIds(), doctor);
+        doctor.update(user, specialties, request.licenseNumber().trim(), normalizeBiography(request.biography()));
         return DoctorResponse.from(doctorRepository.saveAndFlush(doctor));
     }
 
@@ -126,7 +156,15 @@ public class DoctorService {
 
     @Transactional(readOnly = true)
     public DoctorResponse get(Long id) {
-        return DoctorResponse.from(findActiveDoctor(id));
+        return DoctorResponse.publicView(findActiveDoctor(id));
+    }
+
+    @Transactional(readOnly = true)
+    public DoctorResponse getOwnProfile(String email) {
+        Doctor doctor = doctorRepository.findByUserEmail(email)
+                .filter(Doctor::isActive)
+                .orElseThrow(() -> new ResourceNotFoundException("No existe un perfil activo para este médico."));
+        return DoctorResponse.from(doctor);
     }
 
     @Transactional(readOnly = true)
@@ -204,7 +242,7 @@ public class DoctorService {
     }
 
     private Doctor findActiveDoctor(Long id) {
-        return doctorRepository.findByIdAndActiveTrue(id)
+        return doctorRepository.findPubliclyAvailableById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("No existe el médico solicitado."));
     }
 
@@ -221,17 +259,21 @@ public class DoctorService {
         return user;
     }
 
-    private Specialty findActiveSpecialty(Long specialtyId, Long currentDoctorId) {
-        Specialty specialty = specialtyRepository.findById(specialtyId)
-                .orElseThrow(() -> new ResourceNotFoundException("No existe la especialidad solicitada."));
-        boolean unchangedSpecialty = currentDoctorId != null
-                && doctorRepository.findById(currentDoctorId)
-                        .map(doctor -> doctor.getSpecialty().getId().equals(specialtyId))
-                        .orElse(false);
-        if (!specialty.isActive() && !unchangedSpecialty) {
-            throw new ResourceConflictException("Debes seleccionar una especialidad activa.");
+    private List<Specialty> findActiveSpecialties(List<Long> specialtyIds, Doctor currentDoctor) {
+        if (specialtyIds.isEmpty() || new HashSet<>(specialtyIds).size() != specialtyIds.size()) {
+            throw new ResourceConflictException("Selecciona al menos una especialidad sin repetir.");
         }
-        return specialty;
+        List<Specialty> specialties = specialtyRepository.findAllById(specialtyIds);
+        if (specialties.size() != specialtyIds.size()) {
+            throw new ResourceNotFoundException("No existe una de las especialidades seleccionadas.");
+        }
+        for (Specialty specialty : specialties) {
+            if (!specialty.isActive()
+                    && (currentDoctor == null || !currentDoctor.hasSpecialty(specialty.getId()))) {
+                throw new ResourceConflictException("Debes seleccionar especialidades activas.");
+            }
+        }
+        return specialties;
     }
 
     private String normalizeBiography(String biography) {

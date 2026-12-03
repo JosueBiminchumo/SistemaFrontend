@@ -12,6 +12,7 @@ public record AppointmentResponse(
         Long doctorId,
         String doctorName,
         String specialty,
+        Long specialtyId,
         LocalDateTime startAt,
         LocalDateTime endAt,
         AppointmentStatus status,
@@ -26,7 +27,8 @@ public record AppointmentResponse(
                 appointment.getDoctor().getId(),
                 appointment.getDoctor().getUser().getFirstName() + " "
                         + appointment.getDoctor().getUser().getLastName(),
-                appointment.getDoctor().getSpecialty().getName(),
+                appointment.getSpecialty().getName(),
+                appointment.getSpecialty().getId(),
                 appointment.getStartAt(),
                 appointment.getEndAt(),
                 appointment.getStatus(),

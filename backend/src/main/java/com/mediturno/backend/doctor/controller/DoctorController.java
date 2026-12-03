@@ -45,6 +45,12 @@ public class DoctorController {
         return doctorService.get(id);
     }
 
+    @GetMapping("/me/profile")
+    @SecurityRequirement(name = "bearerAuth")
+    public DoctorResponse ownProfile(@AuthenticationPrincipal UserDetails user) {
+        return doctorService.getOwnProfile(user.getUsername());
+    }
+
     @GetMapping("/{id}/schedule")
     public List<DoctorScheduleResponse> schedule(
             @PathVariable Long id,

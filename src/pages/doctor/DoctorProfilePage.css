@@ -97,6 +97,19 @@
   letter-spacing: 0.02em;
 }
 
+.doctor-profile__specialties {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.doctor-profile__badge--inactive {
+  background: #f2f4f7;
+  color: #667085;
+}
+
 .doctor-profile__details {
   display: flex;
   flex-direction: column;

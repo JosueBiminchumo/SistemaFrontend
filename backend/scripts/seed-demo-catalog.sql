@@ -35,22 +35,34 @@ WHERE NOT EXISTS (
     SELECT 1 FROM specialties WHERE name = 'Medicina General'
 );
 
-INSERT INTO doctors (user_id, specialty_id, license_number, biography, active)
-SELECT u.id, s.id, 'CMP-DEMO-001', 'Médica de demostración', TRUE
+INSERT INTO doctors (user_id, license_number, biography, active)
+SELECT u.id, 'CMP-DEMO-001', 'Médica de demostración', TRUE
 FROM users u
-JOIN specialties s ON s.name = 'Cardiología'
 WHERE u.email = 'demo.cardio@mediturno.invalid'
   AND NOT EXISTS (
       SELECT 1 FROM doctors WHERE user_id = u.id OR license_number = 'CMP-DEMO-001'
   );
 
-INSERT INTO doctors (user_id, specialty_id, license_number, biography, active)
-SELECT u.id, s.id, 'CMP-DEMO-002', 'Médico de demostración', TRUE
+INSERT INTO doctors (user_id, license_number, biography, active)
+SELECT u.id, 'CMP-DEMO-002', 'Médico de demostración', TRUE
 FROM users u
-JOIN specialties s ON s.name = 'Medicina General'
 WHERE u.email = 'demo.general@mediturno.invalid'
   AND NOT EXISTS (
       SELECT 1 FROM doctors WHERE user_id = u.id OR license_number = 'CMP-DEMO-002'
+  );
+
+INSERT INTO doctor_specialties (doctor_id, specialty_id)
+SELECT d.id, s.id
+FROM doctors d
+JOIN users u ON u.id = d.user_id
+JOIN specialties s ON s.name = CASE u.email
+    WHEN 'demo.cardio@mediturno.invalid' THEN 'Cardiología'
+    WHEN 'demo.general@mediturno.invalid' THEN 'Medicina General'
+END
+WHERE u.email IN ('demo.cardio@mediturno.invalid', 'demo.general@mediturno.invalid')
+  AND NOT EXISTS (
+      SELECT 1 FROM doctor_specialties ds
+      WHERE ds.doctor_id = d.id AND ds.specialty_id = s.id
   );
 
 INSERT INTO doctor_schedules (

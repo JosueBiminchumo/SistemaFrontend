@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.mediturno.backend.specialty.dto.SpecialtyRequest;
+import com.mediturno.backend.specialty.dto.CreateSpecialtyRequest;
 import com.mediturno.backend.specialty.dto.SpecialtyResponse;
 import com.mediturno.backend.specialty.service.SpecialtyService;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -40,7 +41,7 @@ public class SpecialtyController {
     @PostMapping
     @SecurityRequirement(name = "bearerAuth")
     @ResponseStatus(HttpStatus.CREATED)
-    public SpecialtyResponse create(@Valid @RequestBody SpecialtyRequest request) {
+    public SpecialtyResponse create(@Valid @RequestBody CreateSpecialtyRequest request) {
         return specialtyService.create(request);
     }
 

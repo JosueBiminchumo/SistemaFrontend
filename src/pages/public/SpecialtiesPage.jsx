@@ -23,7 +23,10 @@ export default function SpecialtiesPage() {
   }, []);
 
   const doctorCounts = useMemo(() => doctors.reduce((counts, doctor) => {
-    counts[doctor.specialty] = (counts[doctor.specialty] || 0) + 1;
+    const names = doctor.specialties?.map((item) => item.name) || [doctor.specialty];
+    names.forEach((name) => {
+      if (name) counts[name] = (counts[name] || 0) + 1;
+    });
     return counts;
   }, {}), [doctors]);
 

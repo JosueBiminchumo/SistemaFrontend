@@ -7,6 +7,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.mediturno.backend.common.exception.ResourceConflictException;
 import com.mediturno.backend.common.exception.ResourceNotFoundException;
+import com.mediturno.backend.doctor.domain.Doctor;
+import com.mediturno.backend.doctor.repository.DoctorRepository;
+import com.mediturno.backend.specialty.dto.CreateSpecialtyRequest;
 import com.mediturno.backend.specialty.domain.Specialty;
 import com.mediturno.backend.specialty.dto.SpecialtyRequest;
 import com.mediturno.backend.specialty.dto.SpecialtyResponse;
@@ -16,14 +19,16 @@ import com.mediturno.backend.specialty.repository.SpecialtyRepository;
 public class SpecialtyService {
 
     private final SpecialtyRepository specialtyRepository;
+    private final DoctorRepository doctorRepository;
 
-    public SpecialtyService(SpecialtyRepository specialtyRepository) {
+    public SpecialtyService(SpecialtyRepository specialtyRepository, DoctorRepository doctorRepository) {
         this.specialtyRepository = specialtyRepository;
+        this.doctorRepository = doctorRepository;
     }
 
     @Transactional(readOnly = true)
     public List<SpecialtyResponse> listActive() {
-        return specialtyRepository.findAllByActiveTrueOrderByNameAsc().stream()
+        return specialtyRepository.findAllAvailableForPatients().stream()
                 .map(SpecialtyResponse::from)
                 .toList();
     }
@@ -36,11 +41,24 @@ public class SpecialtyService {
     }
 
     @Transactional
-    public SpecialtyResponse create(SpecialtyRequest request) {
+    public SpecialtyResponse create(CreateSpecialtyRequest request) {
         String name = request.name().trim();
         ensureNameAvailable(name, null);
-        return SpecialtyResponse.from(specialtyRepository.saveAndFlush(
-                new Specialty(name, normalizeDescription(request.description()))));
+        if (request.doctorIds().stream().distinct().count() != request.doctorIds().size()) {
+            throw new ResourceConflictException("No repitas médicos al asignar la especialidad.");
+        }
+        List<Doctor> doctors = doctorRepository.findAllById(request.doctorIds());
+        if (doctors.size() != request.doctorIds().size()) {
+            throw new ResourceNotFoundException("No existe uno de los médicos seleccionados.");
+        }
+        if (doctors.stream().anyMatch(doctor -> !doctor.isActive() || !doctor.getUser().isActive())) {
+            throw new ResourceConflictException("Solo puedes asignar médicos activos a una especialidad nueva.");
+        }
+        Specialty specialty = specialtyRepository.saveAndFlush(
+                new Specialty(name, normalizeDescription(request.description())));
+        doctors.forEach(doctor -> doctor.addSpecialty(specialty));
+        doctorRepository.saveAllAndFlush(doctors);
+        return SpecialtyResponse.from(specialty);
     }
 
     @Transactional
@@ -62,6 +80,10 @@ public class SpecialtyService {
     public SpecialtyResponse updateStatus(Long id, boolean active) {
         Specialty specialty = findById(id);
         if (active) {
+            if (!doctorRepository.existsActiveDoctorForSpecialty(id)) {
+                throw new ResourceConflictException(
+                        "Asigna al menos un médico activo antes de habilitar esta especialidad.");
+            }
             specialty.activate();
         } else {
             specialty.deactivate();

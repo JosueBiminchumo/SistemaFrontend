@@ -16,13 +16,23 @@ import {
   createDoctor,
   listAvailableDoctorUsers,
   listDoctorsForAdmin,
+  onboardDoctor,
   updateDoctor,
   updateDoctorStatus,
 } from '../../services/doctorService';
 import { listSpecialtiesForAdmin } from '../../services/specialtyService';
 import './DoctorsManagementPage.css';
 
-const emptyForm = { userId: '', specialtyId: '', licenseNumber: '', biography: '' };
+const emptyForm = {
+  userId: '',
+  firstName: '',
+  lastName: '',
+  email: '',
+  password: '',
+  specialtyIds: [],
+  licenseNumber: '',
+  biography: '',
+};
 
 function doctorName(doctor) {
   return [doctor.firstName, doctor.lastName].filter(Boolean).join(' ') || 'Médico sin nombre';
@@ -53,6 +63,7 @@ export default function DoctorsManagementPage() {
   const [confirmation, setConfirmation] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [selectedDoctor, setSelectedDoctor] = useState(null);
+  const [accountMode, setAccountMode] = useState('new');
   const [form, setForm] = useState(emptyForm);
   const [availableUsers, setAvailableUsers] = useState([]);
   const [specialtyOptions, setSpecialtyOptions] = useState([]);
@@ -68,17 +79,21 @@ export default function DoctorsManagementPage() {
     return () => { cancelled = true; };
   }, [reloadKey]);
 
-  const specialties = useMemo(() => [...new Set(doctors.map((doctor) => doctor.specialty).filter(Boolean))]
+  const specialties = useMemo(() => [...new Set(doctors.flatMap((doctor) => (
+    doctor.specialties?.map((item) => item.name) || [doctor.specialty]
+  )).filter(Boolean))]
     .sort((left, right) => left.localeCompare(right, 'es')), [doctors]);
 
   const visibleDoctors = useMemo(() => {
     const query = searchable(search.trim());
     return doctors.filter((doctor) => {
       const matchesSearch = !query || searchable([
-        doctorName(doctor), doctor.specialty, doctor.licenseNumber, doctor.email,
+        doctorName(doctor), doctor.specialties?.map((item) => item.name).join(' '),
+        doctor.specialty, doctor.licenseNumber, doctor.email,
       ].join(' ')).includes(query);
       const matchesStatus = statusFilter === 'ALL' || doctor.active === (statusFilter === 'ACTIVE');
-      const matchesSpecialty = !specialtyFilter || doctor.specialty === specialtyFilter;
+      const matchesSpecialty = !specialtyFilter || doctor.specialties?.some((item) => item.name === specialtyFilter)
+        || doctor.specialty === specialtyFilter;
       return matchesSearch && matchesStatus && matchesSpecialty;
     });
   }, [doctors, search, statusFilter, specialtyFilter]);
@@ -105,9 +120,10 @@ export default function DoctorsManagementPage() {
 
   const openDoctorForm = async (doctor = null) => {
     setSelectedDoctor(doctor);
+    setAccountMode(doctor ? 'existing' : 'new');
     setForm(doctor ? {
       userId: String(doctor.userId),
-      specialtyId: String(doctor.specialtyId),
+      specialtyIds: doctor.specialties?.map((item) => item.id) || [doctor.specialtyId],
       licenseNumber: doctor.licenseNumber || '',
       biography: doctor.biography || '',
     } : emptyForm);
@@ -121,7 +137,8 @@ export default function DoctorsManagementPage() {
         listSpecialtiesForAdmin(),
       ]);
       setAvailableUsers(users);
-      setSpecialtyOptions(specialtyItems.filter((item) => item.active || item.id === doctor?.specialtyId));
+      const assignedIds = doctor?.specialties?.map((item) => item.id) || [doctor?.specialtyId];
+      setSpecialtyOptions(specialtyItems.filter((item) => item.active || assignedIds.includes(item.id)));
     } catch (error) {
       setFormError(error.message || 'No se pudieron cargar las cuentas y especialidades.');
     } finally {
@@ -139,12 +156,17 @@ export default function DoctorsManagementPage() {
 
   const handleFormSubmit = (event) => {
     event.preventDefault();
-    if (!form.userId) {
+    if (!selectedDoctor && accountMode === 'existing' && !form.userId) {
       setFormError('Selecciona una cuenta DOCTOR previamente registrada.');
       return;
     }
-    if (!form.specialtyId) {
-      setFormError('Selecciona una especialidad activa.');
+    if (!selectedDoctor && accountMode === 'new'
+      && (!form.firstName.trim() || !form.lastName.trim() || !form.email.trim() || !form.password)) {
+      setFormError('Completa los datos de acceso del médico.');
+      return;
+    }
+    if (form.specialtyIds.length === 0) {
+      setFormError('Selecciona al menos una especialidad activa.');
       return;
     }
     if (!form.licenseNumber.trim()) {
@@ -156,8 +178,15 @@ export default function DoctorsManagementPage() {
       type: 'doctor-form',
       doctor: selectedDoctor,
       values: {
-        userId: Number(form.userId),
-        specialtyId: Number(form.specialtyId),
+        ...(selectedDoctor || accountMode === 'existing'
+          ? { userId: Number(form.userId) }
+          : {
+            firstName: form.firstName.trim(),
+            lastName: form.lastName.trim(),
+            email: form.email.trim().toLowerCase(),
+            password: form.password,
+          }),
+        specialtyIds: form.specialtyIds,
         licenseNumber: form.licenseNumber.trim(),
         biography: form.biography.trim(),
       },
@@ -187,7 +216,9 @@ export default function DoctorsManagementPage() {
       } else {
         const savedDoctor = currentConfirmation.doctor
           ? await updateDoctor(currentConfirmation.doctor.id, currentConfirmation.values)
-          : await createDoctor(currentConfirmation.values);
+          : currentConfirmation.values.userId
+            ? await createDoctor(currentConfirmation.values)
+            : await onboardDoctor(currentConfirmation.values);
         setDoctors((current) => currentConfirmation.doctor
           ? current.map((item) => item.id === savedDoctor.id ? savedDoctor : item)
           : [...current, savedDoctor]);
@@ -278,7 +309,7 @@ export default function DoctorsManagementPage() {
                   {visibleDoctors.map((doctor) => (
                     <tr key={doctor.id}>
                       <th scope="row"><span className="doctor-table-name">{doctorName(doctor)}</span>{doctor.email && <span className="doctor-table-email">{doctor.email}</span>}</th>
-                      <td>{doctor.specialty || 'Sin especialidad'}</td>
+                      <td>{doctor.specialties?.map((item) => item.name).join(', ') || doctor.specialty || 'Sin especialidad'}</td>
                       <td className="doctor-table-license">{doctor.licenseNumber || 'Sin registrar'}</td>
                       <td><span className={`doctor-status-badge ${doctor.active ? 'doctor-status-badge--active' : ''}`}><span />{doctor.active ? 'Habilitado' : 'Inhabilitado'}</span></td>
                       <td>
@@ -303,26 +334,78 @@ export default function DoctorsManagementPage() {
         <div className="doctor-edit-modal" onMouseDown={closeDoctorForm} role="presentation">
           <section aria-labelledby="doctor-form-title" aria-modal="true" className="doctor-edit-modal__content" onMouseDown={(event) => event.stopPropagation()} role="dialog">
             <header className="doctor-edit-modal__header">
-              <div><h2 id="doctor-form-title">{selectedDoctor ? 'Editar médico' : 'Agregar médico'}</h2><p>El perfil debe vincularse a una cuenta existente con rol DOCTOR.</p></div>
+              <div><h2 id="doctor-form-title">{selectedDoctor ? 'Editar médico' : 'Agregar médico'}</h2><p>{selectedDoctor ? 'Actualiza el perfil y las especialidades de atención.' : 'Crea el acceso y perfil médico, o vincula una cuenta DOCTOR existente.'}</p></div>
               <button aria-label="Cerrar formulario" disabled={isSaving} onClick={closeDoctorForm} type="button">×</button>
             </header>
             <form onSubmit={handleFormSubmit}>
               {formError && <p className="doctors-feedback doctors-feedback--error" role="alert">{formError}</p>}
               {isLoadingOptions ? <p className="doctor-form-loading" role="status"><LoaderCircle className="doctor-spinner" size={17} /> Cargando cuentas y especialidades...</p> : (
                 <>
-                  <label className="doctor-form-field" htmlFor="doctor-user">Cuenta registrada <span>*</span>
-                    <select id="doctor-user" onChange={(event) => setForm((current) => ({ ...current, userId: event.target.value }))} required value={form.userId}>
-                      <option value="">Selecciona un usuario DOCTOR</option>
-                      {availableUsers.map((user) => <option key={user.id} value={user.id}>{user.firstName} {user.lastName} — {user.email}</option>)}
-                    </select>
-                  </label>
-                  {selectedUser ? <div className="doctor-selected-user"><UserRound size={18} aria-hidden="true" /><div><strong>{selectedUser.firstName} {selectedUser.lastName}</strong><span>{selectedUser.email} · {selectedUser.role}</span></div></div> : availableUsers.length === 0 ? <p className="doctor-form-hint">No hay cuentas DOCTOR activas sin vincular. Registra o habilita una cuenta antes de agregar un perfil.</p> : null}
-                  <label className="doctor-form-field" htmlFor="doctor-form-specialty">Especialidad <span>*</span>
-                    <select id="doctor-form-specialty" onChange={(event) => setForm((current) => ({ ...current, specialtyId: event.target.value }))} required value={form.specialtyId}>
-                      <option value="">Selecciona una especialidad</option>
-                      {specialtyOptions.map((item) => <option key={item.id} value={item.id}>{item.name}{item.active ? '' : ' (Inactiva)'}</option>)}
-                    </select>
-                  </label>
+                  {!selectedDoctor && (
+                    <label className="doctor-form-field" htmlFor="doctor-account-mode">Acceso del médico <span>*</span>
+                      <select id="doctor-account-mode" onChange={(event) => {
+                        setAccountMode(event.target.value);
+                        setForm((current) => ({
+                          ...current,
+                          userId: '',
+                          firstName: '',
+                          lastName: '',
+                          email: '',
+                          password: '',
+                        }));
+                        setFormError('');
+                      }} value={accountMode}>
+                        <option value="new">Crear cuenta y contraseña inicial</option>
+                        <option value="existing">Vincular cuenta DOCTOR existente</option>
+                      </select>
+                    </label>
+                  )}
+                  {selectedDoctor || accountMode === 'existing' ? (
+                    <>
+                      <label className="doctor-form-field" htmlFor="doctor-user">Cuenta DOCTOR <span>*</span>
+                        <select id="doctor-user" onChange={(event) => setForm((current) => ({ ...current, userId: event.target.value }))} required value={form.userId}>
+                          <option value="">Selecciona una cuenta DOCTOR</option>
+                          {availableUsers.map((user) => <option key={user.id} value={user.id}>{user.firstName} {user.lastName} — {user.email}</option>)}
+                        </select>
+                      </label>
+                      {selectedUser ? <div className="doctor-selected-user"><UserRound size={18} aria-hidden="true" /><div><strong>{selectedUser.firstName} {selectedUser.lastName}</strong><span>{selectedUser.email} · {selectedUser.role}</span></div></div> : availableUsers.length === 0 ? <p className="doctor-form-hint">No hay cuentas DOCTOR activas sin vincular.</p> : null}
+                    </>
+                  ) : (
+                    <>
+                      <label className="doctor-form-field" htmlFor="doctor-first-name">Nombres <span>*</span>
+                        <input id="doctor-first-name" maxLength={80} onChange={(event) => setForm((current) => ({ ...current, firstName: event.target.value }))} required value={form.firstName} />
+                      </label>
+                      <label className="doctor-form-field" htmlFor="doctor-last-name">Apellidos <span>*</span>
+                        <input id="doctor-last-name" maxLength={100} onChange={(event) => setForm((current) => ({ ...current, lastName: event.target.value }))} required value={form.lastName} />
+                      </label>
+                      <label className="doctor-form-field" htmlFor="doctor-email">Correo de acceso <span>*</span>
+                        <input autoComplete="email" id="doctor-email" maxLength={254} onChange={(event) => setForm((current) => ({ ...current, email: event.target.value }))} required type="email" value={form.email} />
+                      </label>
+                      <label className="doctor-form-field" htmlFor="doctor-password">Contraseña inicial <span>*</span>
+                        <input autoComplete="new-password" id="doctor-password" maxLength={72} minLength={8} onChange={(event) => setForm((current) => ({ ...current, password: event.target.value }))} required type="password" value={form.password} />
+                        <small>Al menos 8 caracteres. Entrégala al médico por un canal seguro.</small>
+                      </label>
+                    </>
+                  )}
+                  <fieldset className="doctor-specialty-options">
+                    <legend>Especialidades <span>*</span></legend>
+                    {specialtyOptions.map((item) => (
+                      <label key={item.id}>
+                        <input
+                          checked={form.specialtyIds.includes(item.id)}
+                          onChange={(event) => setForm((current) => ({
+                            ...current,
+                            specialtyIds: event.target.checked
+                              ? [...current.specialtyIds, item.id]
+                              : current.specialtyIds.filter((id) => id !== item.id),
+                          }))}
+                          type="checkbox"
+                        />
+                        <span>{item.name}{item.active ? '' : ' (Inactiva)'}</span>
+                      </label>
+                    ))}
+                    {specialtyOptions.length === 0 && <p className="doctor-form-hint">Crea o habilita una especialidad antes de registrar al médico.</p>}
+                  </fieldset>
                   <label className="doctor-form-field" htmlFor="doctor-license">Número de colegiatura (CMP) <span>*</span>
                     <input id="doctor-license" maxLength={50} onChange={(event) => setForm((current) => ({ ...current, licenseNumber: event.target.value }))} required value={form.licenseNumber} />
                   </label>
@@ -333,7 +416,15 @@ export default function DoctorsManagementPage() {
               )}
               <footer className="doctor-edit-modal__actions">
                 <button className="doctors-secondary-button" disabled={isSaving} onClick={closeDoctorForm} type="button">Cancelar</button>
-                <button className="doctors-primary-button" disabled={isSaving || isLoadingOptions || availableUsers.length === 0} type="submit">{selectedDoctor ? 'Guardar cambios' : 'Agregar médico'}</button>
+                <button
+                  className="doctors-primary-button"
+                  disabled={isSaving || isLoadingOptions
+                    || specialtyOptions.length === 0
+                    || (!selectedDoctor && accountMode === 'existing' && availableUsers.length === 0)}
+                  type="submit"
+                >
+                  {selectedDoctor ? 'Guardar cambios' : 'Agregar médico'}
+                </button>
               </footer>
             </form>
           </section>
@@ -350,7 +441,9 @@ export default function DoctorsManagementPage() {
             ? 'volverá a estar disponible para nuevas citas.'
             : 'dejará de estar disponible para nuevas citas. Las citas e historial se conservarán.'}</>
           : confirmation?.type === 'doctor-form'
-            ? <>{confirmation.doctor ? 'Se actualizará el perfil vinculado a ' : 'Se creará un perfil para '}<strong>{selectedUser ? `${selectedUser.firstName} ${selectedUser.lastName} (${selectedUser.email})` : ''}</strong>.</>
+            ? <>{confirmation.doctor ? 'Se actualizará el perfil vinculado a ' : 'Se creará un perfil para '}<strong>{selectedUser
+              ? `${selectedUser.firstName} ${selectedUser.lastName} (${selectedUser.email})`
+              : `${confirmation.values?.firstName || ''} ${confirmation.values?.lastName || ''} (${confirmation.values?.email || ''})`}</strong>. Se asignarán {confirmation.values?.specialtyIds?.length || 0} especialidad(es).</>
             : ''}
         variant={confirmationIsStatus
           ? confirmationActive ? 'enable' : 'danger'

@@ -165,7 +165,7 @@ export default function DoctorDashboardPage() {
       .then(([doctor, appointmentItems]) => {
         setProfile({
           name: `${doctor.firstName} ${doctor.lastName}`,
-          specialty: doctor.specialty,
+          specialties: doctor.specialties,
         });
         setAppointments(
           appointmentItems.map((appointment) => ({
@@ -260,7 +260,11 @@ export default function DoctorDashboardPage() {
           {getInitials(profile.name)}
         </div>
         <div className="doctor-dashboard__header-text">
-          <p className="doctor-dashboard__subtitle">{profile.specialty}</p>
+          <p className="doctor-dashboard__subtitle">
+            {profile.specialties
+              .map((specialty) => `${specialty.name}${specialty.active ? '' : ' (Inactiva)'}`)
+              .join(' · ')}
+          </p>
           <h1>
             {getGreeting()}, {profile.name.replace('Dr. ', '').replace('Dra. ', '')}
           </h1>

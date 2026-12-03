@@ -24,6 +24,7 @@ import com.mediturno.backend.doctor.repository.DoctorRepository;
 import com.mediturno.backend.doctor.repository.DoctorScheduleRepository;
 import com.mediturno.backend.patient.domain.Patient;
 import com.mediturno.backend.patient.repository.PatientRepository;
+import com.mediturno.backend.specialty.domain.Specialty;
 import com.mediturno.backend.user.domain.UserRole;
 
 @Service
@@ -76,9 +77,10 @@ public class AppointmentService {
         Patient patient = patientRepository.findByUserEmail(email)
                 .orElseThrow(() -> new ResourceNotFoundException("No existe un perfil para este paciente."));
         Doctor doctor = lockDoctor(request.doctorId());
+        Specialty specialty = resolveSpecialty(doctor, request.specialtyId());
         LocalDateTime endAt = validateSlot(doctor, request.startAt(), null);
         Appointment saved = appointmentRepository.saveAndFlush(
-                new Appointment(patient, doctor, request.startAt(), endAt, request.reason().trim()));
+                new Appointment(patient, doctor, specialty, request.startAt(), endAt, request.reason().trim()));
         return AppointmentResponse.from(saved);
     }
 
@@ -87,8 +89,9 @@ public class AppointmentService {
         Appointment appointment = authorizedAppointment(id, email, role);
         ensureReschedulable(appointment);
         Doctor doctor = lockDoctor(request.doctorId());
+        Specialty specialty = resolveSpecialty(doctor, request.specialtyId());
         LocalDateTime endAt = validateSlot(doctor, request.startAt(), id);
-        appointment.reschedule(doctor, request.startAt(), endAt, request.reason().trim());
+        appointment.reschedule(doctor, specialty, request.startAt(), endAt, request.reason().trim());
         return AppointmentResponse.from(appointmentRepository.saveAndFlush(appointment));
     }
 
@@ -147,6 +150,24 @@ public class AppointmentService {
     private Doctor lockDoctor(Long doctorId) {
         return doctorRepository.findActiveByIdForUpdate(doctorId)
                 .orElseThrow(() -> new ResourceNotFoundException("No existe un médico activo con ese identificador."));
+    }
+
+    private Specialty resolveSpecialty(Doctor doctor, Long specialtyId) {
+        if (specialtyId == null) {
+            List<Specialty> activeSpecialties = doctor.getSpecialties().stream()
+                    .filter(Specialty::isActive)
+                    .toList();
+            if (activeSpecialties.size() == 1) {
+                return activeSpecialties.get(0);
+            }
+            throw new ResourceConflictException("Selecciona la especialidad para esta cita.");
+        }
+
+        return doctor.getSpecialties().stream()
+                .filter(specialty -> specialty.getId().equals(specialtyId) && specialty.isActive())
+                .findFirst()
+                .orElseThrow(() -> new ResourceConflictException(
+                        "El médico no ofrece la especialidad seleccionada."));
     }
 
     private LocalDateTime validateSlot(Doctor doctor, LocalDateTime startAt, Long ignoredAppointmentId) {

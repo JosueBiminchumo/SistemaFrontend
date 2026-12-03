@@ -40,6 +40,7 @@ public class SecurityConfig {
                                 "/api/v1/auth/register").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/doctors/me/schedule")
                                 .hasAnyRole("DOCTOR", "ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/doctors/me/profile").hasRole("DOCTOR")
                         .requestMatchers(HttpMethod.GET, "/api/v1/doctors/**", "/api/v1/specialties/**").permitAll()
                         .requestMatchers("/api/v1/statistics/**", "/api/v1/admin/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/v1/specialties/**").hasRole("ADMIN")

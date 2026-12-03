@@ -69,13 +69,13 @@ WHERE NOT EXISTS (
     WHERE u.email = CONCAT('doctor.demo.', LPAD(n, 3, '0'), '@mediturno.invalid')
 );
 
-INSERT INTO doctors (user_id, specialty_id, license_number, biography, active)
+INSERT INTO doctors (user_id, license_number, biography, active)
 WITH RECURSIVE sequence (n) AS (
     SELECT 1
     UNION ALL
     SELECT n + 1 FROM sequence WHERE n < 20
 )
-SELECT u.id, s.id, CONCAT('CMP-DEMO-', LPAD(100 + sequence.n, 3, '0')),
+SELECT u.id, CONCAT('CMP-DEMO-', LPAD(100 + sequence.n, 3, '0')),
        CONCAT('Profesional ficticio de ', s.name, ' para demostración.'), TRUE
 FROM sequence
 JOIN users u
@@ -97,6 +97,35 @@ WHERE NOT EXISTS (
     SELECT 1 FROM doctors d
     WHERE d.user_id = u.id
        OR d.license_number = CONCAT('CMP-DEMO-', LPAD(100 + sequence.n, 3, '0'))
+);
+
+INSERT INTO doctor_specialties (doctor_id, specialty_id)
+WITH RECURSIVE sequence (n) AS (
+    SELECT 1
+    UNION ALL
+    SELECT n + 1 FROM sequence WHERE n < 20
+)
+SELECT d.id, s.id
+FROM sequence
+JOIN users u
+  ON u.email = CONCAT('doctor.demo.', LPAD(sequence.n, 3, '0'), '@mediturno.invalid')
+JOIN doctors d ON d.user_id = u.id
+JOIN specialties s
+  ON s.name = CASE MOD(sequence.n - 1, 10)
+      WHEN 0 THEN 'Cardiología'
+      WHEN 1 THEN 'Medicina General'
+      WHEN 2 THEN 'Pediatría'
+      WHEN 3 THEN 'Dermatología'
+      WHEN 4 THEN 'Ginecología'
+      WHEN 5 THEN 'Traumatología'
+      WHEN 6 THEN 'Neurología'
+      WHEN 7 THEN 'Oftalmología'
+      WHEN 8 THEN 'Endocrinología'
+      ELSE 'Gastroenterología'
+  END
+WHERE NOT EXISTS (
+    SELECT 1 FROM doctor_specialties existing
+    WHERE existing.doctor_id = d.id AND existing.specialty_id = s.id
 );
 
 INSERT INTO doctor_schedules (
@@ -168,7 +197,7 @@ JOIN users u
 WHERE NOT EXISTS (SELECT 1 FROM patients p WHERE p.user_id = u.id);
 
 INSERT INTO citas (
-    patient_id, doctor_id, start_at, end_at, status, reason,
+    patient_id, doctor_id, specialty_id, start_at, end_at, status, reason,
     active_slot_key, created_at, updated_at, version
 )
 WITH RECURSIVE sequence (n) AS (
@@ -207,7 +236,7 @@ WITH RECURSIVE sequence (n) AS (
            DATE_ADD(appointment_date, INTERVAL (540 + slot_number * 30) MINUTE) AS start_at
     FROM appointments
 )
-SELECT p.id, d.id, scheduled.start_at,
+SELECT p.id, d.id, s.id, scheduled.start_at,
        DATE_ADD(scheduled.start_at, INTERVAL 30 MINUTE),
        scheduled.status, scheduled.reason, NULL,
        DATE_SUB(scheduled.start_at, INTERVAL (1 + MOD(scheduled.n, 14)) DAY),
@@ -223,6 +252,20 @@ JOIN patients p ON p.user_id = p_user.id
 JOIN users d_user
   ON d_user.email = CONCAT('doctor.demo.', LPAD(scheduled.doctor_number, 3, '0'), '@mediturno.invalid')
 JOIN doctors d ON d.user_id = d_user.id
+JOIN doctor_specialties ds ON ds.doctor_id = d.id
+JOIN specialties s ON s.id = ds.specialty_id
+    AND s.name = CASE MOD(scheduled.doctor_number - 1, 10)
+      WHEN 0 THEN 'Cardiología'
+      WHEN 1 THEN 'Medicina General'
+      WHEN 2 THEN 'Pediatría'
+      WHEN 3 THEN 'Dermatología'
+      WHEN 4 THEN 'Ginecología'
+      WHEN 5 THEN 'Traumatología'
+      WHEN 6 THEN 'Neurología'
+      WHEN 7 THEN 'Oftalmología'
+      WHEN 8 THEN 'Endocrinología'
+      ELSE 'Gastroenterología'
+    END
 WHERE NOT EXISTS (
     SELECT 1 FROM citas existing
     WHERE existing.doctor_id = d.id
@@ -230,7 +273,7 @@ WHERE NOT EXISTS (
 );
 
 INSERT INTO citas (
-    patient_id, doctor_id, start_at, end_at, status, reason,
+    patient_id, doctor_id, specialty_id, start_at, end_at, status, reason,
     active_slot_key, created_at, updated_at, version
 )
 WITH RECURSIVE sequence (n) AS (
@@ -270,7 +313,7 @@ WITH RECURSIVE sequence (n) AS (
            DATE_ADD(appointment_date, INTERVAL (540 + slot_number * 30) MINUTE) AS start_at
     FROM appointments
 )
-SELECT p.id, d.id, scheduled.start_at,
+SELECT p.id, d.id, s.id, scheduled.start_at,
        DATE_ADD(scheduled.start_at, INTERVAL 30 MINUTE),
        scheduled.status, scheduled.reason,
        CONCAT(d.id, ':', DATE_FORMAT(scheduled.start_at, '%Y-%m-%dT%H:%i')),
@@ -284,6 +327,20 @@ JOIN patients p ON p.user_id = p_user.id
 JOIN users d_user
   ON d_user.email = CONCAT('doctor.demo.', LPAD(scheduled.doctor_number, 3, '0'), '@mediturno.invalid')
 JOIN doctors d ON d.user_id = d_user.id
+JOIN doctor_specialties ds ON ds.doctor_id = d.id
+JOIN specialties s ON s.id = ds.specialty_id
+    AND s.name = CASE MOD(scheduled.doctor_number - 1, 10)
+      WHEN 0 THEN 'Cardiología'
+      WHEN 1 THEN 'Medicina General'
+      WHEN 2 THEN 'Pediatría'
+      WHEN 3 THEN 'Dermatología'
+      WHEN 4 THEN 'Ginecología'
+      WHEN 5 THEN 'Traumatología'
+      WHEN 6 THEN 'Neurología'
+      WHEN 7 THEN 'Oftalmología'
+      WHEN 8 THEN 'Endocrinología'
+      ELSE 'Gastroenterología'
+    END
 WHERE NOT EXISTS (
     SELECT 1 FROM citas existing
     WHERE existing.doctor_id = d.id

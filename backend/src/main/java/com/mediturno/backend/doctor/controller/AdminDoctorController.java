@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.mediturno.backend.doctor.dto.AvailableDoctorUserResponse;
 import com.mediturno.backend.doctor.dto.DoctorRequest;
+import com.mediturno.backend.doctor.dto.DoctorOnboardingRequest;
 import com.mediturno.backend.doctor.dto.DoctorResponse;
 import com.mediturno.backend.doctor.dto.DoctorStatusRequest;
 import com.mediturno.backend.doctor.service.DoctorService;
@@ -51,6 +52,12 @@ public class AdminDoctorController {
     @ResponseStatus(HttpStatus.CREATED)
     public DoctorResponse create(@Valid @RequestBody DoctorRequest request) {
         return doctorService.create(request);
+    }
+
+    @PostMapping("/onboard")
+    @ResponseStatus(HttpStatus.CREATED)
+    public DoctorResponse onboard(@Valid @RequestBody DoctorOnboardingRequest request) {
+        return doctorService.onboard(request);
     }
 
     @PutMapping("/{id}")

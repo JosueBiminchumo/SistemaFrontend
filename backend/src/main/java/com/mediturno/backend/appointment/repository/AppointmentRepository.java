@@ -42,8 +42,7 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
     @Query(value = """
             select s.name as label, count(*) as total_count
             from citas a
-            join doctors d on d.id = a.doctor_id
-            join specialties s on s.id = d.specialty_id
+            join specialties s on s.id = a.specialty_id
             where a.start_at >= :from and a.start_at < :to
             group by s.name
             order by s.name

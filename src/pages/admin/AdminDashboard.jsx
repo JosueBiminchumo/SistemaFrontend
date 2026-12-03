@@ -81,7 +81,7 @@ function mapUpcomingAppointments(appointments) {
       id: appointment.id,
       patient: appointment.patientName,
       doctor: appointment.doctorName,
-      specialty: appointment.specialtyName,
+      specialty: appointment.specialty,
       date: appointment.startAt.slice(0, 10),
       time: appointment.startAt.slice(11, 16),
       status: appointmentStatusLabels[appointment.status] ?? appointment.status,

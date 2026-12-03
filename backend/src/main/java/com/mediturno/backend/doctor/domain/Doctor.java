@@ -1,5 +1,9 @@
 package com.mediturno.backend.doctor.domain;
 
+import java.util.Collection;
+import java.util.LinkedHashSet;
+import java.util.Set;
+
 import com.mediturno.backend.specialty.domain.Specialty;
 import com.mediturno.backend.user.domain.User;
 import jakarta.persistence.Column;
@@ -9,6 +13,8 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
@@ -28,9 +34,12 @@ public class Doctor {
     @JoinColumn(name = "user_id", nullable = false, unique = true)
     private User user;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "specialty_id", nullable = false)
-    private Specialty specialty;
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+            name = "doctor_specialties",
+            joinColumns = @JoinColumn(name = "doctor_id"),
+            inverseJoinColumns = @JoinColumn(name = "specialty_id"))
+    private Set<Specialty> specialties = new LinkedHashSet<>();
 
     @Column(name = "license_number", nullable = false, length = 50, unique = true)
     private String licenseNumber;
@@ -44,21 +53,35 @@ public class Doctor {
     protected Doctor() {
     }
 
-    public static Doctor create(User user, Specialty specialty, String licenseNumber, String biography) {
+    public static Doctor create(
+            User user, Collection<Specialty> specialties, String licenseNumber, String biography) {
         Doctor doctor = new Doctor();
         doctor.user = user;
-        doctor.specialty = specialty;
+        doctor.specialties.addAll(specialties);
         doctor.licenseNumber = licenseNumber;
         doctor.biography = biography;
         doctor.active = true;
         return doctor;
     }
 
-    public void update(User user, Specialty specialty, String licenseNumber, String biography) {
+    public static Doctor create(User user, Specialty specialty, String licenseNumber, String biography) {
+        return create(user, Set.of(specialty), licenseNumber, biography);
+    }
+
+    public void update(User user, Collection<Specialty> specialties, String licenseNumber, String biography) {
         this.user = user;
-        this.specialty = specialty;
+        this.specialties.clear();
+        this.specialties.addAll(specialties);
         this.licenseNumber = licenseNumber;
         this.biography = biography;
+    }
+
+    public void addSpecialty(Specialty specialty) {
+        specialties.add(specialty);
+    }
+
+    public boolean hasSpecialty(Long specialtyId) {
+        return specialties.stream().anyMatch(specialty -> specialty.getId().equals(specialtyId));
     }
 
     public void changeStatus(boolean active) {
@@ -73,8 +96,8 @@ public class Doctor {
         return user;
     }
 
-    public Specialty getSpecialty() {
-        return specialty;
+    public Set<Specialty> getSpecialties() {
+        return Set.copyOf(specialties);
     }
 
     public String getLicenseNumber() {

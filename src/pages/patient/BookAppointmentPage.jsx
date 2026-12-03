@@ -260,6 +260,7 @@ export default function BookAppointmentPage() {
     try {
       await createAppointment({
         doctorId: doctor.id,
+        specialtyId: Number(selectedSpecialty),
         startAt: `${selectedDate}T${selectedTime}:00`,
         reason: reason.trim(),
       });

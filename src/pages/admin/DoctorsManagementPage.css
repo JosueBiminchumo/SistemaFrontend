@@ -151,6 +151,12 @@
 .doctor-form-hint,
 .doctor-form-loading { margin: 0; color: #667085; font-size: 12px; line-height: 1.6; }
 .doctor-form-loading { display: flex; align-items: center; gap: 8px; }
+.doctor-form-field small { color: #667085; font-size: 11px; font-weight: 400; line-height: 1.5; }
+.doctor-specialty-options { display: grid; gap: 9px; padding: 12px; border: 1px solid #d0d5dd; border-radius: 9px; }
+.doctor-specialty-options legend { padding: 0 4px; color: #344054; font-size: 12px; font-weight: 600; }
+.doctor-specialty-options legend span { color: #b42318; }
+.doctor-specialty-options label { display: flex; align-items: flex-start; gap: 9px; color: #344054; font-size: 12px; }
+.doctor-specialty-options input { margin-top: 2px; }
 .doctor-edit-modal__actions { display: flex; justify-content: flex-end; gap: 9px; padding-top: 4px; }
 
 @media (max-width: 1050px) {

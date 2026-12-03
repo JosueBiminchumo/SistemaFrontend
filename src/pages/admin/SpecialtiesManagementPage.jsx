@@ -21,6 +21,7 @@ import {
   updateSpecialty,
   updateSpecialtyStatus,
 } from '../../services/specialtyService';
+import { listDoctorsForAdmin } from '../../services/doctorService';
 
 const specialtyIcons = {
   heart: HeartPulse,
@@ -36,10 +37,12 @@ const specialtyIcons = {
 const emptyForm = {
   name: '',
   description: '',
+  doctorIds: [],
 };
 
 export default function SpecialtiesManagementPage() {
   const [specialties, setSpecialties] = useState([]);
+  const [doctors, setDoctors] = useState([]);
   const [search, setSearch] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedSpecialty, setSelectedSpecialty] = useState(null);
@@ -52,12 +55,15 @@ export default function SpecialtiesManagementPage() {
   const [pendingAction, setPendingAction] = useState(null);
 
   useEffect(() => {
-    listSpecialtiesForAdmin()
-      .then((items) => setSpecialties(items.map((item) => ({
-        ...item,
-        description: item.description ?? '',
-        icon: 'stethoscope',
-      }))))
+    Promise.all([listSpecialtiesForAdmin(), listDoctorsForAdmin()])
+      .then(([items, doctorItems]) => {
+        setSpecialties(items.map((item) => ({
+          ...item,
+          description: item.description ?? '',
+          icon: 'stethoscope',
+        })));
+        setDoctors(doctorItems);
+      })
       .catch((requestError) => setLoadError(requestError.message))
       .finally(() => setIsLoading(false));
   }, []);
@@ -75,6 +81,7 @@ export default function SpecialtiesManagementPage() {
         specialty.description.toLowerCase().includes(searchValue),
     );
   }, [search, specialties]);
+  const activeDoctors = doctors.filter((doctor) => doctor.active);
 
   const openNewModal = () => {
     setSelectedSpecialty(null);
@@ -88,6 +95,7 @@ export default function SpecialtiesManagementPage() {
     setForm({
       name: specialty.name,
       description: specialty.description,
+      doctorIds: [],
     });
     setError('');
     setModalOpen(true);
@@ -120,6 +128,11 @@ export default function SpecialtiesManagementPage() {
       return;
     }
 
+    if (!selectedSpecialty && form.doctorIds.length === 0) {
+      setError('Asigna al menos un médico activo a la nueva especialidad.');
+      return;
+    }
+
     const duplicatedName = specialties.some(
       (specialty) =>
         specialty.name.toLowerCase() === name.toLowerCase() &&
@@ -134,7 +147,11 @@ export default function SpecialtiesManagementPage() {
     setPendingAction({
       type: 'save',
       specialty: selectedSpecialty,
-      values: { name, description },
+      values: {
+        name,
+        description,
+        ...(selectedSpecialty ? {} : { doctorIds: form.doctorIds }),
+      },
     });
   };
 
@@ -163,6 +180,22 @@ export default function SpecialtiesManagementPage() {
         description: specialty.description ?? '',
         icon: selected?.icon ?? 'stethoscope',
       };
+      if (!selected) {
+        const assignedDoctorIds = new Set(values.doctorIds);
+        setDoctors((current) => current.map((doctor) => {
+          if (!assignedDoctorIds.has(doctor.id)) return doctor;
+          const assignedSpecialties = [
+            ...(doctor.specialties ?? []),
+            { id: savedSpecialty.id, name: savedSpecialty.name, active: true },
+          ];
+          return {
+            ...doctor,
+            specialty: assignedSpecialties.map((item) => item.name).join(', '),
+            specialtyId: assignedSpecialties[0].id,
+            specialties: assignedSpecialties,
+          };
+        }));
+      }
       setSpecialties((currentSpecialties) => selected
         ? currentSpecialties.map((item) => item.id === savedSpecialty.id ? savedSpecialty : item)
         : [...currentSpecialties, savedSpecialty]);
@@ -197,7 +230,7 @@ export default function SpecialtiesManagementPage() {
           type="button"
           className="specialties-page__new-button"
           onClick={openNewModal}
-          disabled={isLoading || Boolean(loadError)}
+          disabled={isLoading || Boolean(loadError) || activeDoctors.length === 0}
         >
           <Plus size={17} />
           Nueva especialidad
@@ -205,6 +238,9 @@ export default function SpecialtiesManagementPage() {
       </header>
 
       {loadError && <p role="alert" className="specialties-page__empty">{loadError}</p>}
+      {!isLoading && !loadError && activeDoctors.length === 0 && (
+        <p className="specialty-action-error" role="status">Para registrar una especialidad, primero debe haber al menos un médico activo.</p>
+      )}
       {actionError && <p role="alert" className="specialty-action-error">{actionError}</p>}
 
       <label className="specialties-page__search">
@@ -256,6 +292,10 @@ export default function SpecialtiesManagementPage() {
 
                 <h2>{specialty.name}</h2>
                 <p>{specialty.description}</p>
+                <strong>
+                  {doctors.filter((doctor) => doctor.active
+                    && doctor.specialties?.some((item) => item.id === specialty.id)).length} médicos activos
+                </strong>
 
                 <div className="specialty-card__divider" />
 
@@ -348,6 +388,30 @@ export default function SpecialtiesManagementPage() {
                   />
                 </label>
 
+                {!selectedSpecialty && (
+                  <fieldset className="specialty-doctor-assignment">
+                    <legend>Médicos que ofrecerán esta especialidad <span>*</span></legend>
+                    <p>Selecciona uno o más médicos activos. No cambia las especialidades que ya tienen.</p>
+                    {activeDoctors.length === 0 ? (
+                      <p role="alert">No hay médicos activos disponibles. Habilita o registra un médico antes de crear la especialidad.</p>
+                    ) : activeDoctors.map((doctor) => (
+                      <label key={doctor.id}>
+                        <input
+                          checked={form.doctorIds.includes(doctor.id)}
+                          onChange={(event) => setForm((current) => ({
+                            ...current,
+                            doctorIds: event.target.checked
+                              ? [...current.doctorIds, doctor.id]
+                              : current.doctorIds.filter((id) => id !== doctor.id),
+                          }))}
+                          type="checkbox"
+                        />
+                        <span>{doctor.firstName} {doctor.lastName} — {doctor.email}</span>
+                      </label>
+                    ))}
+                  </fieldset>
+                )}
+
                 {error && (
                   <p className="specialty-modal__error">{error}</p>
                 )}
@@ -365,7 +429,7 @@ export default function SpecialtiesManagementPage() {
                 <button
                   type="submit"
                   className="specialty-modal__save"
-                  disabled={isSaving}
+                  disabled={isSaving || (!selectedSpecialty && !doctors.some((doctor) => doctor.active))}
                 >
                   {selectedSpecialty ? 'Guardar cambios' : 'Agregar especialidad'}
                 </button>

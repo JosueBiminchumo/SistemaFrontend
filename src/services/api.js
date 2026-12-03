@@ -30,6 +30,15 @@ function isAuthenticationRequest(url) {
   return /\/auth\/(login|register)(?:[?#]|$)/i.test(url);
 }
 
+function getBearerToken(config) {
+  const authorization = config?.headers?.get?.('Authorization')
+    ?? config?.headers?.Authorization
+    ?? config?.headers?.authorization;
+  return typeof authorization === 'string'
+    ? authorization.replace(/^Bearer\s+/i, '').trim()
+    : '';
+}
+
 async function refreshAccessToken(token) {
   const { data } = await api.post('/auth/refresh', null, {
     headers: { Authorization: `Bearer ${token}` },
@@ -84,16 +93,26 @@ api.interceptors.response.use(
   (error) => {
     const requestUrl = error.config?.url ?? '';
     const isAuthenticationRequest = /\/auth\/(login|register)(?:[?#]|$)/i.test(requestUrl);
+    const failedToken = getBearerToken(error.config);
+    const currentToken = localStorage.getItem('token');
 
-    if (error.response?.status === 401 && !isAuthenticationRequest) {
+    if (error.response?.status === 401 && !isAuthenticationRequest && failedToken) {
+      if (currentToken && failedToken !== currentToken && !error.config._sessionRetry) {
+        error.config._sessionRetry = true;
+        error.config.headers.Authorization = `Bearer ${currentToken}`;
+        return api.request(error.config);
+      }
+
+      if (failedToken === currentToken) {
+        localStorage.removeItem('token');
+        localStorage.removeItem('mediturn_user');
+      }
       if (!['/login', '/registro'].includes(window.location.pathname)) {
         sessionStorage.setItem(
           'mediturn_auth_return_to',
           `${window.location.pathname}${window.location.search}${window.location.hash}`,
         );
       }
-      localStorage.removeItem('token');
-      localStorage.removeItem('mediturn_user');
       if (!['/login', '/registro'].includes(window.location.pathname)) {
         window.location.replace('/login');
       }

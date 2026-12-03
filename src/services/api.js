@@ -1,7 +1,12 @@
 import axios from 'axios';
 
+const configuredApiBaseUrl = (import.meta.env.VITE_API_URL || '/api/v1').trim();
+const apiBaseUrl = /^(?:https?:)?\/\//i.test(configuredApiBaseUrl)
+  ? configuredApiBaseUrl
+  : `/${configuredApiBaseUrl.replace(/^\/+/, '')}`;
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || '/api/v1',
+  baseURL: apiBaseUrl,
   timeout: 60000,
   headers: {
     'Content-Type': 'application/json',

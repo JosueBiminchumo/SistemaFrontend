@@ -50,10 +50,14 @@ at $0. Verify the current plan and usage in Railway before deployment:
 
    ```text
    BACKEND_URL=http://${{backend.RAILWAY_PRIVATE_DOMAIN}}:8080
+   ENABLE_ALPINE_PRIVATE_NETWORKING=true
    ```
 
-   Replace `backend` if you used another service name. Expose port `80` and
-   generate a Railway domain for the frontend.
+   Replace `backend` if you used another service name. Add both values in the
+   frontend service's Railway variables. `ENABLE_ALPINE_PRIVATE_NETWORKING`
+   avoids Alpine's fallback DNS configuration interfering with Railway's
+   private network. Expose port `80` and generate a Railway domain for the
+   frontend.
 4. Put the generated frontend origin in `CORS_ALLOWED_ORIGINS` on the backend
    service, then redeploy the backend.
 5. On the first API startup, Flyway creates the schema and inserts the

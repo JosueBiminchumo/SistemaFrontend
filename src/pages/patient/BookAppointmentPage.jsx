@@ -75,6 +75,7 @@ export default function BookAppointmentPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [availabilityRefresh, setAvailabilityRefresh] = useState(0);
   const [confirmBookingOpen, setConfirmBookingOpen] = useState(false);
+  const [bookingComplete, setBookingComplete] = useState(false);
 
   const specialty = specialties.find((item) => item.id === selectedSpecialty);
   const doctor = doctors.find((item) => item.id === selectedDoctor);
@@ -309,16 +310,7 @@ export default function BookAppointmentPage() {
         reason: reason.trim(),
       });
       sessionStorage.removeItem(BOOKING_DRAFT_KEY);
-
-      await Swal.fire({
-        title: 'Cita reservada con éxito',
-        text: `Tu cita con ${doctorName} quedó registrada para el ${selectedDate} a las ${selectedTime}.`,
-        icon: 'success',
-        confirmButtonText: 'Ver mis citas',
-        confirmButtonColor: '#2563eb',
-      });
-      setConfirmBookingOpen(false);
-      navigate('/paciente/mis-citas');
+      setBookingComplete(true);
     } catch (requestError) {
       setConfirmBookingOpen(false);
       const message =
@@ -717,13 +709,22 @@ export default function BookAppointmentPage() {
       </div>
       <ConfirmModal
         open={confirmBookingOpen}
-        title="¿Confirmar reserva de cita?"
-        message={<>Se reservará una cita con <strong>{doctorName}</strong> el {selectedDate} a las {selectedTime}. La cita quedará sujeta a la disponibilidad final del médico.</>}
-        variant="create"
-        confirmLabel="Reservar cita"
+        title={bookingComplete ? 'Cita reservada con éxito' : '¿Confirmar reserva de cita?'}
+        message={bookingComplete
+          ? <>Tu cita con <strong>{doctorName}</strong> quedó registrada para el {selectedDate} a las {selectedTime}.</>
+          : <>Se reservará una cita con <strong>{doctorName}</strong> el {selectedDate} a las {selectedTime}. La cita quedará sujeta a la disponibilidad final del médico.</>}
+        variant={bookingComplete ? 'save' : 'create'}
+        confirmLabel={bookingComplete ? 'Ver mis citas' : 'Reservar cita'}
         loading={isSubmitting}
-        onCancel={() => !isSubmitting && setConfirmBookingOpen(false)}
-        onConfirm={confirmBooking}
+        onCancel={() => {
+          if (isSubmitting) return;
+          if (bookingComplete) {
+            navigate('/paciente/mis-citas');
+            return;
+          }
+          setConfirmBookingOpen(false);
+        }}
+        onConfirm={bookingComplete ? () => navigate('/paciente/mis-citas') : confirmBooking}
       />
     </main>
   );

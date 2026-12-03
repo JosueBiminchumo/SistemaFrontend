@@ -216,6 +216,23 @@ class ClinicalApiIntegrationTest {
     }
 
     @Test
+    void publicDoctorListingsDoNotDuplicateDoctorsWithMultipleSpecialties() throws Exception {
+        Specialty secondSpecialty = specialtyRepository.saveAndFlush(
+                new Specialty("Neurología", "Sistema nervioso"));
+        jdbcTemplate.update(
+                "insert into doctor_specialties (doctor_id, specialty_id) values (?, ?)",
+                doctorId, secondSpecialty.getId());
+
+        mockMvc.perform(get("/api/v1/doctors"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1));
+        mockMvc.perform(get("/api/v1/doctors")
+                        .param("specialtyId", Long.toString(specialtyId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1));
+    }
+
+    @Test
     void doctorScheduleManagementRequiresAuthenticationAndReadsPersistedSchedule() throws Exception {
         mockMvc.perform(get("/api/v1/doctors/me/schedule"))
                 .andExpect(status().isUnauthorized());

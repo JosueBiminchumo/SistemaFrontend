@@ -15,13 +15,17 @@ public interface DoctorRepository extends JpaRepository<Doctor, Long> {
 
     List<Doctor> findAllByOrderByUserLastNameAscUserFirstNameAsc();
 
-    @Query("select distinct d from Doctor d join d.specialties s "
-            + "where d.active = true and d.user.active = true and s.active = true "
+    @Query("select d from Doctor d "
+            + "where d.active = true and d.user.active = true "
+            + "and exists (select d2.id from Doctor d2 join d2.specialties s "
+            + "where d2.id = d.id and s.active = true) "
             + "order by d.user.lastName asc, d.user.firstName asc")
     List<Doctor> findAllActiveWithActiveSpecialties();
 
-    @Query("select distinct d from Doctor d join d.specialties s "
-            + "where d.active = true and d.user.active = true and s.active = true and s.id = :specialtyId "
+    @Query("select d from Doctor d "
+            + "where d.active = true and d.user.active = true "
+            + "and exists (select d2.id from Doctor d2 join d2.specialties s "
+            + "where d2.id = d.id and s.active = true and s.id = :specialtyId) "
             + "order by d.user.lastName asc, d.user.firstName asc")
     List<Doctor> findAllActiveWithSpecialty(@Param("specialtyId") Long specialtyId);
 

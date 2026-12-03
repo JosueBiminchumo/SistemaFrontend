@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mediturno.backend.appointment.repository.AppointmentRepository;
+import com.mediturno.backend.auth.security.JwtService;
 import com.mediturno.backend.doctor.repository.DoctorRepository;
 import com.mediturno.backend.doctor.repository.DoctorScheduleRepository;
 import com.mediturno.backend.patient.repository.PatientRepository;
@@ -58,6 +59,9 @@ class AuthApiIntegrationTest {
 
     @Autowired
     private PasswordEncoder passwordEncoder;
+
+    @Autowired
+    private JwtService jwtService;
 
     @BeforeEach
     void clearUsers() {
@@ -197,6 +201,47 @@ class AuthApiIntegrationTest {
                 .andExpect(jsonPath("$.lastName").value("Pérez"))
                 .andExpect(jsonPath("$.email").value("ana@example.com"))
                 .andExpect(jsonPath("$.role").value("PATIENT"));
+    }
+
+    @Test
+    void refreshesAnAuthenticatedSessionWithoutChangingItsUser() throws Exception {
+        String token = registerAndGetToken("ana@example.com");
+
+        MvcResult result = mockMvc.perform(post("/api/v1/auth/refresh")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accessToken").isNotEmpty())
+                .andExpect(jsonPath("$.expiresIn").value(3600))
+                .andExpect(jsonPath("$.user.email").value("ana@example.com"))
+                .andExpect(jsonPath("$.user.role").value("PATIENT"))
+                .andReturn();
+
+        JsonNode response = objectMapper.readTree(result.getResponse().getContentAsString());
+        mockMvc.perform(get("/api/v1/auth/me")
+                        .header("Authorization", "Bearer " + response.get("accessToken").asText()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("ana@example.com"));
+    }
+
+    @Test
+    void requiresAuthenticationToRefreshSession() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/refresh"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void refreshesSessionsForPatientsDoctorsAndAdmins() throws Exception {
+        for (UserRole role : new UserRole[] {UserRole.PATIENT, UserRole.DOCTOR, UserRole.ADMIN}) {
+            String email = role.name().toLowerCase() + "@refresh.test";
+            User user = userRepository.saveAndFlush(User.create(
+                    "Test", "Refresh", email, passwordEncoder.encode("refresh-password"), role, true));
+
+            mockMvc.perform(post("/api/v1/auth/refresh")
+                            .header("Authorization", "Bearer " + jwtService.generateToken(user)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.user.role").value(role.name()))
+                    .andExpect(jsonPath("$.user.email").value(email));
+        }
     }
 
     @Test

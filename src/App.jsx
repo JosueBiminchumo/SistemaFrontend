@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import {
   BrowserRouter,
   Navigate,
@@ -45,6 +46,7 @@ import NotFoundPage from './pages/public/NotFoundPage';
 import RegisterPage from './pages/public/RegisterPage';
 import SpecialtiesPage from './pages/public/SpecialtiesPage';
 import UnauthorizedPage from './pages/public/UnauthorizedPage';
+import { ensureFreshSession } from './services/api';
 
 function ApplicationRoutes() {
   const location = useLocation();
@@ -173,6 +175,20 @@ function ApplicationRoutes() {
 }
 
 export default function App() {
+  useEffect(() => {
+    const refreshSessionIfNeeded = () => {
+      ensureFreshSession().catch((error) => {
+        if (error.response?.status !== 401) {
+          console.warn('No se pudo renovar la sesión en segundo plano.', error.message);
+        }
+      });
+    };
+
+    refreshSessionIfNeeded();
+    const intervalId = window.setInterval(refreshSessionIfNeeded, 60_000);
+    return () => window.clearInterval(intervalId);
+  }, []);
+
   return (
     <BrowserRouter>
       <ApplicationRoutes />

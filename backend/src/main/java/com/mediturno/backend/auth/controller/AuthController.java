@@ -39,6 +39,12 @@ public class AuthController {
         return ResponseEntity.ok(authService.login(request));
     }
 
+    @PostMapping("/refresh")
+    @SecurityRequirement(name = "bearerAuth")
+    public AuthResponse refresh(@AuthenticationPrincipal User user) {
+        return authService.refresh(user);
+    }
+
     @GetMapping("/me")
     @SecurityRequirement(name = "bearerAuth")
     public UserSummary currentUser(@AuthenticationPrincipal User user) {

@@ -4,6 +4,8 @@ const configuredApiBaseUrl = (import.meta.env.VITE_API_URL || '/api/v1').trim();
 const apiBaseUrl = /^(?:https?:)?\/\//i.test(configuredApiBaseUrl)
   ? configuredApiBaseUrl
   : `/${configuredApiBaseUrl.replace(/^\/+/, '')}`;
+const tokenRefreshThresholdMs = 5 * 60 * 1000;
+let tokenRefreshPromise = null;
 
 const api = axios.create({
   baseURL: apiBaseUrl,
@@ -13,9 +15,62 @@ const api = axios.create({
   },
 });
 
+function getTokenExpiration(token) {
+  try {
+    const payloadSegment = token.split('.')[1];
+    const base64 = payloadSegment.replace(/-/g, '+').replace(/_/g, '/');
+    const payload = JSON.parse(window.atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, '=')));
+    return Number.isFinite(payload.exp) ? payload.exp * 1000 : null;
+  } catch {
+    return null;
+  }
+}
+
+function isAuthenticationRequest(url) {
+  return /\/auth\/(login|register)(?:[?#]|$)/i.test(url);
+}
+
+async function refreshAccessToken(token) {
+  const { data } = await api.post('/auth/refresh', null, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!data?.accessToken) {
+    throw new Error('El servidor no devolvió un token renovado.');
+  }
+  localStorage.setItem('token', data.accessToken);
+  return data.accessToken;
+}
+
+async function ensureFreshToken(token) {
+  const expiresAt = getTokenExpiration(token);
+  if (!expiresAt || expiresAt - Date.now() > tokenRefreshThresholdMs) return token;
+
+  if (!tokenRefreshPromise) {
+    tokenRefreshPromise = refreshAccessToken(token)
+      .finally(() => {
+        tokenRefreshPromise = null;
+      });
+  }
+  return tokenRefreshPromise;
+}
+
+export async function ensureFreshSession() {
+  const token = localStorage.getItem('token');
+  if (token) await ensureFreshToken(token);
+}
+
 api.interceptors.request.use(
-  (config) => {
-    const token = localStorage.getItem('token');
+  async (config) => {
+    const requestUrl = config.url ?? '';
+    if (isAuthenticationRequest(requestUrl)) {
+      config.headers.delete('Authorization');
+      return config;
+    }
+
+    let token = localStorage.getItem('token');
+    const isRefreshRequest = /\/auth\/refresh(?:[?#]|$)/i.test(requestUrl);
+    if (token && !isRefreshRequest) token = await ensureFreshToken(token);
+
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }

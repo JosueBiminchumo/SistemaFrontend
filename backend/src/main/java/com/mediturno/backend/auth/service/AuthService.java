@@ -88,6 +88,10 @@ public class AuthService {
         return createResponse(user);
     }
 
+    public AuthResponse refresh(User user) {
+        return createResponse(user);
+    }
+
     private AuthResponse createResponse(User user) {
         return new AuthResponse(
                 jwtService.generateToken(user),
